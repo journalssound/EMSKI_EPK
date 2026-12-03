@@ -162,6 +162,7 @@ const ytEmbed = (id) =>
 export const MUSIC_VIDEOS = [
   { title: "Wait For Me", id: "I-bVDnsQJIs", embedUrl: ytEmbed("I-bVDnsQJIs") },
   { title: "DRIP", id: "T4FQgsZhEY8", embedUrl: ytEmbed("T4FQgsZhEY8") },
+  { title: "EMSKI presents The_Effect: Live Audio/Visual Set", id: "Z7tTQKy81CM", embedUrl: ytEmbed("Z7tTQKy81CM") },
   { title: "Psycho", id: "rZBWLj2rZsQ", embedUrl: ytEmbed("rZBWLj2rZsQ") },
 ];
 
