@@ -1,10 +1,6 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import logo from "../../assets/EMSKI-logo-white-rgb.png";
 import {
-  SHOWS,
-  splitShows,
-  formatShowDate,
-  formatShowYear,
   RELEASES,
   VAULT_URL,
   HERO_VIDEO_V2,
@@ -431,7 +427,7 @@ function Carousel({ label, children }) {
  *   → Music videos (ambient muted autoplay, clean frames)
  *   → Merch (product over live-photo band)
  *   → Music (release carousel — big covers → streaming links)
- *   → Tour (centered · completed dates · Vault signup CTA)
+ *   → Tour (centered · 2027 Live Set Tour Laylo notify CTA)
  *   → Footer (subscribe → Vault, icons)
  */
 export default function EmskiSiteV2() {
@@ -450,8 +446,6 @@ export default function EmskiSiteV2() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [listenOpen]);
-
-  const { upcoming, past } = useMemo(() => splitShows(SHOWS), []);
 
   // Hero parallax — wordmark recedes slower than the video as you scroll.
   useEffect(() => {
@@ -735,56 +729,10 @@ export default function EmskiSiteV2() {
       <section className="wv-section wv-tour" id="tour">
         <h2 className="wv-section__title wv-reveal">Tour</h2>
 
-        {upcoming.length > 0 ? (
-          <ul className="wv-tour__list wv-reveal">
-            {upcoming.map((show) => (
-              <li key={show.date + show.city} className="wv-tour__row">
-                <span className="wv-tour__info">
-                  <span className="wv-tour__date">
-                    {formatShowDate(show.date)} {formatShowYear(show.date)}
-                  </span>
-                  <span className="wv-tour__venue">
-                    <span className="wv-tour__venue-name">{show.venue}</span>
-                    <span className="wv-tour__venue-city">{show.city}</span>
-                  </span>
-                </span>
-                {show.tickets ? (
-                  <a className="wv-boxlink wv-boxlink--sm" href={show.tickets} target="_blank" rel="noopener noreferrer">
-                    Tickets
-                  </a>
-                ) : (
-                  <span className="wv-tour__tba">TBA</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="wv-tour__empty wv-reveal">There are no upcoming events.</p>
-        )}
-
-        {past.length > 0 ? (
-          <ul className="wv-tour__list wv-tour__list--past wv-reveal">
-            {past.map((show) => (
-              <li key={show.date + show.city} className="wv-tour__row is-past">
-                <span className="wv-tour__info">
-                  <span className="wv-tour__date">
-                    {formatShowDate(show.date)} {formatShowYear(show.date)}
-                  </span>
-                  <span className="wv-tour__venue">
-                    <span className="wv-tour__venue-name">{show.venue}</span>
-                    <span className="wv-tour__venue-city">{show.city}</span>
-                  </span>
-                </span>
-                <span className="wv-tour__tba">Completed</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
         <div className="wv-tour__notify wv-reveal">
-          <span className="wv-tour__notify-text">Get notified when new events are announced</span>
-          <a href={VAULT_URL} target="_blank" rel="noopener noreferrer" className="wv-boxlink">
-            Sign up for tour updates
+          <span className="wv-tour__notify-text">2027 Live Set Tour, get notified</span>
+          <a href="https://laylo.com/emski" target="_blank" rel="noopener noreferrer" className="wv-boxlink">
+            Get notified
           </a>
         </div>
       </section>
