@@ -535,7 +535,7 @@ export default function EmskiSiteV2() {
 
         <IconRow className="wv-icons--hero" />
 
-        {/* Wordmark blends the raw video through itself — glassy COBRAH treatment */}
+        {/* White wordmark, difference-blended so the video reads negative inside the letters */}
         <div className="wv-hero__name-wrap" ref={nameWrapRef}>
           <img className="wv-hero__name" src={logo} alt="EMSKI" />
         </div>
@@ -597,7 +597,7 @@ export default function EmskiSiteV2() {
 
       {/* ── Music videos ─────────────────────────────────── */}
       <section className="wv-section" id="video">
-        <h2 className="wv-section__title wv-reveal">Video</h2>
+        <h2 className="wv-section__title wv-reveal">VIDEOS</h2>
         <Carousel label="Music videos">
           {MUSIC_VIDEOS.map((v, i) => (
             <MusicVideoCard video={v} index={i} key={v.id} />

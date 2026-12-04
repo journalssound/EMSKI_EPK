@@ -209,7 +209,7 @@ export const MERCH_STORE_URL = "";
 export const MERCH_ITEMS = [
   {
     id: "emotion-ep-shirt",
-    name: "e/MOTION EP shirt",
+    name: "e/MOTION BOX TEE",
     // On-model front and back in one 1122×1402 (4:5) frame. Single view —
     // the photo already shows both sides, so there is no front/back toggle.
     image: "/photos/merch/emotion-ep-shirt.jpg",
