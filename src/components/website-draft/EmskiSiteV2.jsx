@@ -633,23 +633,25 @@ export default function EmskiSiteV2() {
                       </span>
                     ) : null}
                   </button>
-                  <p className="wv-merch__name">{m.name}</p>
-                  {m.price ? <p className="wv-merch__price">{m.price}</p> : null}
-                  {m.sizes?.length ? (
-                    <p className="wv-merch__sizes">
-                      {m.sizes
-                        .map((s) => (typeof s === "string" ? s : s.size))
-                        .join(" · ")}
-                    </p>
-                  ) : null}
-                  <button
-                    type="button"
-                    className={`wv-boxlink${soldOut ? " is-disabled" : ""}`}
-                    onClick={() => setProduct(m)}
-                    aria-disabled={soldOut || undefined}
-                  >
-                    {soldOut ? "Sold out" : soon ? "Get notified" : "Shop now"}
-                  </button>
+                  <div className="wv-merch__panel">
+                    <p className="wv-merch__name">{m.name}</p>
+                    {m.price ? <p className="wv-merch__price">{m.price}</p> : null}
+                    {m.sizes?.length ? (
+                      <p className="wv-merch__sizes">
+                        {m.sizes
+                          .map((s) => (typeof s === "string" ? s : s.size))
+                          .join(" · ")}
+                      </p>
+                    ) : null}
+                    <button
+                      type="button"
+                      className={`wv-boxlink${soldOut ? " is-disabled" : ""}`}
+                      onClick={() => setProduct(m)}
+                      aria-disabled={soldOut || undefined}
+                    >
+                      {soldOut ? "Sold out" : soon ? "Get notified" : "Shop now"}
+                    </button>
+                  </div>
                 </div>
               );
             })}

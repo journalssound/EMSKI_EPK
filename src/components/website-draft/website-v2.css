@@ -191,7 +191,12 @@
 .wv-ep {
   position: relative;
   isolation: isolate;
-  min-height: clamp(640px, 78vh, 860px);
+  /* Match the 3:2 photo so the band is the picture, not a short crop
+     with a black void underneath. */
+  aspect-ratio: 3 / 2;
+  min-height: 560px;
+  max-height: 960px;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -200,7 +205,7 @@
 }
 @keyframes wv-kenburns {
   from { transform: scale(1); }
-  to { transform: scale(1.03); }
+  to { transform: scale(1.018); }
 }
 .wv-ep__bg {
   position: absolute;
@@ -210,8 +215,8 @@
   object-fit: cover;
   /* Face and torso sit left of center. Leave headroom so the top
      edge doesn't clip her, and zoom from that point. */
-  object-position: 34% 42%;
-  transform-origin: 34% 42%;
+  object-position: 34% 28%;
+  transform-origin: 36% 46%;
   animation: wv-kenburns 28s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -402,15 +407,14 @@
   position: absolute;
   inset: 0;
 }
-/* Slide Emma out from behind the centered product card. */
-.wv-merch-band .wv-bandpic img { object-position: center center; }
+/* She's left of center in the wide crop; keep her on the open side of the card. */
+.wv-merch-band .wv-bandpic img { object-position: 42% 46%; }
 .wv-merch-band__veil {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Light scrim under the title only. The rest of the photo stays open. */
-  background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.22) 14%, rgba(0, 0, 0, 0.04) 32%, rgba(0, 0, 0, 0.16) 100%);
+  /* Even weight, close to the tour band. No hard bar behind the title. */
+  background: rgba(0, 0, 0, 0.5);
 }
 .wv-merch-band__inner {
   position: relative;
@@ -419,8 +423,19 @@
 .wv-merch {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-end;
   gap: clamp(28px, 5vw, 64px);
+  padding-right: clamp(12px, 6vw, 96px);
+}
+.wv-merch__panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px 16px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 .wv-merch__item {
   display: flex;
@@ -1019,15 +1034,21 @@
     min-height: 84svh;
   }
   .wv-tour__bg { object-position: center 40%; }
-  .wv-merch { margin-top: 16vh; }
-  .wv-merch-band .wv-bandpic img { object-position: center 8%; }
+  .wv-merch {
+    justify-content: center;
+    padding-right: 0;
+    margin-top: 8vh;
+  }
+  .wv-merch-band .wv-bandpic img { object-position: center 36%; }
 
   .wv-ep {
+    aspect-ratio: auto;
     min-height: 100svh;
+    max-height: none;
     justify-content: center;
     align-items: flex-end;
   }
-  .wv-ep__bg { object-position: 40% 32%; }
+  .wv-ep__bg { object-position: 38% 24%; }
   .wv-ep__veil {
     background:
       linear-gradient(180deg, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.04) 40%, rgba(0, 0, 0, 0.55) 72%, rgba(0, 0, 0, 0.72) 100%);
