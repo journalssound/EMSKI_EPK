@@ -206,6 +206,10 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* She's left of center; 40% keeps her face and body in the crop,
+     including the tall mobile frame. Ken Burns scales around that point. */
+  object-position: 40% center;
+  transform-origin: 40% center;
   /* Slow Ken Burns drift keeps the slide alive */
   animation: wv-kenburns 22s ease-in-out infinite alternate;
   will-change: transform;
@@ -383,6 +387,9 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* live-4 is a tall silhouette. Bias up so her head and mic stay in
+     the band on a wide desktop crop; the crowd at the bottom can go. */
+  object-position: center 28%;
 }
 .wv-merch-band__veil {
   position: absolute;
@@ -559,7 +566,32 @@
 }
 
 /* ───── Tour (COBRAH: two columns — info left, action right) ───── */
-.wv-tour { text-align: center; }
+.wv-tour {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+.wv-tour__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.wv-tour__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Same band as merch, a little darker through the middle so the
+     white type and outline button hold over the blown-out screen. */
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.62) 40%, rgba(0, 0, 0, 0.62) 60%, rgba(0, 0, 0, 0.82) 100%);
+}
+.wv-tour__content {
+  position: relative;
+  z-index: 1;
+}
 /* .wv-root prefix outranks the `.wv-root ul` margin reset */
 .wv-root .wv-tour__list {
   max-width: 760px;

@@ -138,12 +138,12 @@ export const HERO_VIDEO = HERO_VIDEO_R2;
 export const HERO_VIDEO_V2 = "/ninjatune/assets/website-home-page.mp4";
 
 // Main EP slide — "Listen now" opens the in-page platform chooser below.
-// `bg` is a live show photo from the tour recap; `cover` kept for future EP art.
+// `bg` is Emma against the blue tiled wall; `cover` kept for future EP art.
 export const FEATURED_EP = {
   title: "E/MOTION",
   tagline: "Debut EP out now",
   cta: "Listen now",
-  bg: "/photos/live-3.jpg",
+  bg: "/photos/emotion-ep-bg.jpg",
   url: "https://open.spotify.com/artist/3UqDUfl2fG8ygrFRlgHVZK",
 };
 
@@ -171,6 +171,9 @@ export const MUSIC_VIDEOS = [
 // Brightened in CSS so the overlay-blend titles still read glassy.
 export const MUSIC_BG = "/photos/live-1.jpg";
 
+// Tour section backdrop — wide room shot, same treatment as the merch band.
+export const TOUR_BG = "/photos/live-5.jpg";
+
 /* ─── Merch ───────────────────────────────────────────────────────────────
  * Store-agnostic: each item just needs a `url` pointing at its product page.
  * When the Square Online store is live, set MERCH_STORE_URL and swap each
@@ -195,7 +198,7 @@ export const MUSIC_BG = "/photos/live-1.jpg";
  * `status` to "sold-out" when the run is gone. Treat this file as the
  * source of truth for what's buyable, not the Square dashboard.
  * ──────────────────────────────────────────────────────────────────────── */
-export const MERCH_BG = "/photos/live-5.jpg";
+export const MERCH_BG = "/photos/live-4.jpg";
 
 // Shown when a customer picks a backordered size. EDIT THIS to the real
 // lead time before launch — it's a promise to the customer, and right now

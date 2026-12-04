@@ -7,6 +7,7 @@ import {
   FEATURED_EP,
   MUSIC_VIDEOS,
   MUSIC_BG,
+  TOUR_BG,
   MERCH_BG,
   MERCH_ITEMS,
   MERCH_STORE_URL,
@@ -561,13 +562,17 @@ export default function EmskiSiteV2() {
 
       {/* ── Tour ─────────────────────────────────────────── */}
       <section className="wv-section wv-tour" id="tour">
-        <h2 className="wv-section__title wv-reveal">Tour</h2>
+        <FadeImg className="wv-tour__bg" src={TOUR_BG} alt="" aria-hidden="true" />
+        <div className="wv-tour__veil" aria-hidden="true" />
+        <div className="wv-tour__content">
+          <h2 className="wv-section__title wv-reveal">Tour</h2>
 
-        <div className="wv-tour__notify wv-reveal">
-          <span className="wv-tour__notify-text">2027 Live Set Tour, get notified</span>
-          <a href="https://laylo.com/emski" target="_blank" rel="noopener noreferrer" className="wv-boxlink">
-            Get notified
-          </a>
+          <div className="wv-tour__notify wv-reveal">
+            <span className="wv-tour__notify-text">2027 Live Set Tour, get notified</span>
+            <a href="https://laylo.com/emski" target="_blank" rel="noopener noreferrer" className="wv-boxlink">
+              Get notified
+            </a>
+          </div>
         </div>
       </section>
 
