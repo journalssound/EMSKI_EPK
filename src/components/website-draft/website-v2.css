@@ -190,15 +190,17 @@
 /* ───── EP slide ───── */
 .wv-ep {
   position: relative;
-  min-height: clamp(520px, 92vh, 900px);
+  isolation: isolate;
+  min-height: clamp(640px, 78vh, 860px);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   overflow: hidden;
+  background: #000;
 }
 @keyframes wv-kenburns {
   from { transform: scale(1); }
-  to { transform: scale(1.06); }
+  to { transform: scale(1.03); }
 }
 .wv-ep__bg {
   position: absolute;
@@ -206,28 +208,29 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* She's left of center; 40% keeps her face and body in the crop,
-     including the tall mobile frame. Ken Burns scales around that point. */
-  object-position: 40% center;
-  transform-origin: 40% center;
-  /* Slow Ken Burns drift keeps the slide alive */
-  animation: wv-kenburns 22s ease-in-out infinite alternate;
+  /* Face and torso sit left of center. Leave headroom so the top
+     edge doesn't clip her, and zoom from that point. */
+  object-position: 34% 42%;
+  transform-origin: 34% 42%;
+  animation: wv-kenburns 28s ease-in-out infinite alternate;
   will-change: transform;
 }
 .wv-ep__veil {
   position: absolute;
   inset: 0;
-  /* the stage screen behind the title is near-white — needs real weight at
-     the centre or E/MOTION washes out (worst on mobile, where it fills more) */
+  pointer-events: none;
+  /* Scrim only on the empty tile wall, where the type sits. */
   background:
-    radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.78) 100%);
+    linear-gradient(90deg, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.08) 42%, rgba(0, 0, 0, 0.46) 68%, rgba(0, 0, 0, 0.62) 100%);
 }
 .wv-ep__content {
   position: relative;
-  text-align: center;
+  z-index: 1;
+  text-align: left;
   padding: 0 var(--wv-pad-x);
-  /* wide enough that the clipped-gradient title never crops its last letter */
-  max-width: 1280px;
+  width: min(640px, 46vw);
+  margin-right: clamp(20px, 4vw, 72px);
+  margin-left: auto;
 }
 /* COBRAH's featured-album title is blend NORMAL (only section/album titles
    use difference) — and our EP bg has a bright screen that made the
@@ -235,7 +238,7 @@
 .wv-ep__title {
   font-family: var(--wv-font-display);
   font-weight: 400;
-  font-size: clamp(44px, 8.75vw, 150px);
+  font-size: clamp(36px, 4.4vw, 78px);
   letter-spacing: 0.02em;
   text-transform: uppercase;
   line-height: 0.95;
@@ -247,7 +250,7 @@
   font-family: var(--wv-font-display);
   font-weight: 500;
   font-size: clamp(12px, 1.6vw, 16px);
-  letter-spacing: 0.42em;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--wv-fg);
   margin: 22px 0 38px;
@@ -377,25 +380,37 @@
 }
 
 /* ───── Merch — live-photo band with floating product ───── */
+.wv-bandpic {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+}
+.wv-bandpic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
 .wv-merch-band {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
+  background: #000;
 }
 .wv-merch-band__bg {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* live-4 is a tall silhouette. Bias up so her head and mic stay in
-     the band on a wide desktop crop; the crowd at the bottom can go. */
-  object-position: center 28%;
 }
+/* Slide Emma out from behind the centered product card. */
+.wv-merch-band .wv-bandpic img { object-position: center center; }
 .wv-merch-band__veil {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+  /* Light scrim under the title only. The rest of the photo stays open. */
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.45) 40%, rgba(0, 0, 0, 0.45) 60%, rgba(0, 0, 0, 0.82) 100%);
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.22) 14%, rgba(0, 0, 0, 0.04) 32%, rgba(0, 0, 0, 0.16) 100%);
 }
 .wv-merch-band__inner {
   position: relative;
@@ -460,22 +475,25 @@
   text-transform: none;
   color: var(--wv-fg);
   margin: 0;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
 }
 .wv-merch__price {
   font-family: var(--wv-font-display);
   font-size: 13px;
   letter-spacing: 0.14em;
-  color: var(--wv-fg-dim);
+  color: #fff;
   margin: -6px 0 0;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
 }
 .wv-merch__sizes {
   font-family: var(--wv-font-display);
   font-size: 10px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--wv-fg-mute);
+  color: #fff;
   margin: -6px 0 0;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
 }
 .wv-merch__all {
   display: flex;
@@ -491,24 +509,21 @@
 /* ───── Music — COBRAH: one live-photo backdrop, titles scroll over it ───── */
 .wv-music-band {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
+  background: #000;
 }
 .wv-music-band__bg {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* tame the blown stage lights so the screen-blend titles read evenly */
-  filter: brightness(0.5) contrast(0.85) saturate(1.1);
+  object-position: 40% center;
 }
 .wv-music-band__veil {
   position: absolute;
   inset: 0;
-  /* barely-there veil: the overlay-blend titles need the photo bright,
-     like the hero video behind the EMSKI wordmark */
+  pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.08) 40%, rgba(0, 0, 0, 0.08) 60%, rgba(0, 0, 0, 0.35) 100%);
+    linear-gradient(180deg, rgba(0, 0, 0, 0.48) 0%, rgba(0, 0, 0, 0.16) 18%, rgba(0, 0, 0, 0.04) 46%, rgba(0, 0, 0, 0.28) 100%);
 }
 .wv-music-band__inner {
   position: relative;
@@ -568,8 +583,14 @@
 /* ───── Tour (COBRAH: two columns — info left, action right) ───── */
 .wv-tour {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(640px, 58vw, 900px);
+  background: #000;
 }
 .wv-tour__bg {
   position: absolute;
@@ -577,16 +598,15 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  /* The performer is in the lit screen, a little above the geometric center. */
+  object-position: center 44%;
 }
 .wv-tour__veil {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Same band as merch, a little darker through the middle so the
-     white type and outline button hold over the blown-out screen. */
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.62) 40%, rgba(0, 0, 0, 0.62) 60%, rgba(0, 0, 0, 0.82) 100%);
+    radial-gradient(ellipse 72% 48% at 50% 48%, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.34) 48%, rgba(0, 0, 0, 0.1) 100%);
 }
 .wv-tour__content {
   position: relative;
@@ -993,6 +1013,32 @@
 /* ───── Mobile ───── */
 @media (max-width: 900px) {
   .wv-product__inner { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .wv-tour {
+    min-height: 84svh;
+  }
+  .wv-tour__bg { object-position: center 40%; }
+  .wv-merch { margin-top: 16vh; }
+  .wv-merch-band .wv-bandpic img { object-position: center 8%; }
+
+  .wv-ep {
+    min-height: 100svh;
+    justify-content: center;
+    align-items: flex-end;
+  }
+  .wv-ep__bg { object-position: 40% 32%; }
+  .wv-ep__veil {
+    background:
+      linear-gradient(180deg, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.04) 40%, rgba(0, 0, 0, 0.55) 72%, rgba(0, 0, 0, 0.72) 100%);
+  }
+  .wv-ep__content {
+    width: 100%;
+    margin: 0;
+    text-align: center;
+    padding: 0 var(--wv-pad-x) 11vh;
+  }
+  .wv-ep__title { font-size: clamp(40px, 12vw, 64px); }
 }
 @media (max-width: 640px) {
   .wv-rel { width: 64vw; }
