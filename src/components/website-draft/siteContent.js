@@ -133,8 +133,9 @@ export const HERO_VIDEO = HERO_VIDEO_R2;
  * Everything below powers EmskiSiteV2. Edit freely — all links/copy in one place.
  * ══════════════════════════════════════════════════════════════ */
 
-// Hero background video ("video behind should change to be something else")
-export const HERO_VIDEO_V2 = "/ninjatune/assets/hq-production.mp4";
+// Hero background video — Emma's website-home-page.mov, 1920x1080 H.264, muted loop.
+// Previous hero: "/ninjatune/assets/hq-production.mp4".
+export const HERO_VIDEO_V2 = "/ninjatune/assets/website-home-page.mp4";
 
 // Main EP slide — "Listen now" opens the in-page platform chooser below.
 // `bg` is a live show photo from the tour recap; `cover` kept for future EP art.

@@ -525,6 +525,8 @@ export default function EmskiSiteV2() {
         <video
           className="wv-hero__video"
           src={HERO_VIDEO_V2}
+          poster="/ninjatune/assets/website-home-page-poster.jpg"
+          preload="auto"
           autoPlay
           muted
           loop
