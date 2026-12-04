@@ -208,31 +208,29 @@ export const MERCH_STORE_URL = "";
 
 export const MERCH_ITEMS = [
   {
-    id: "blurred-faces-tee",
-    name: "Blurred Faces Tee",
-    // Cut from the Industry Print Shop proof (#19123) — real garment, real
-    // print placement. Swap for restyled/on-model shots when they exist.
-    image: "/photos/merch/blurred-faces-front-dark.jpg",
+    id: "emotion-ep-shirt",
+    name: "e/MOTION EP shirt",
+    // On-model front and back in one 1122×1402 (4:5) frame. Single view —
+    // the photo already shows both sides, so there is no front/back toggle.
+    image: "/photos/merch/emotion-ep-shirt.jpg",
     views: [
-      { label: "Front", src: "/photos/merch/blurred-faces-front-dark.jpg" },
-      { label: "Back", src: "/photos/merch/blurred-faces-back-dark.jpg" },
+      { label: "Front and back", src: "/photos/merch/emotion-ep-shirt.jpg" },
     ],
     price: "$45",
-    // Flip `soldOut` per size as stock runs out — this is the real guard.
-    // `stock` = units REMAINING from the Industry Print Shop run (invoice
-    // #26693). 20 left of the 102 printed. S and L are out of the current run
-    // but still sellable on a reprint — mark those `backorder`, not `soldOut`.
+    // Stock counts were set Dec 3, 2026 and match Square. No size is on
+    // backorder. Square does not hard-enforce stock on payment links, so
+    // these counts are the guard — flip `soldOut` as a size runs out.
     sizes: [
-      { size: "S", stock: 0, backorder: true },
-      { size: "M", stock: 4 },
-      { size: "L", stock: 0, backorder: true },
-      { size: "XL", stock: 8 },
-      { size: "2XL", stock: 8 },
+      { size: "S", stock: 20 },
+      { size: "M", stock: 25 },
+      { size: "L", stock: 22 },
+      { size: "XL", stock: 31 },
+      { size: "2XL", stock: 9 },
     ],
     status: "available",
-    // Square payment link (item "Blurred Faces Tee", all 5 size variations).
-    // Square does NOT hard-enforce stock on payment links — the soldOut flags
-    // above are the guard. Keep them current.
+    // Square payment link (item "e/MOTION BOX TEE", all 5 size variations).
+    // Square does NOT hard-enforce stock on payment links — the counts above
+    // are the guard. Keep them current.
     checkoutUrl: "https://square.link/u/GbX8Ntbd",
     url: VAULT_URL,
     tagline: "Numb isn't neutral",

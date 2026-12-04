@@ -408,7 +408,8 @@
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: none;
-  padding: clamp(20px, 3vw, 36px);
+  padding: 0;
+  overflow: hidden;
   transition: transform 600ms var(--wv-ease-out), border-color var(--wv-dur) var(--wv-ease), background var(--wv-dur) var(--wv-ease);
 }
 /* Status badge (Coming soon / Sold out) */
@@ -433,14 +434,16 @@
 .wv-merch__card img {
   width: 100%;
   height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  object-position: center;
   display: block;
-  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.5));
 }
 .wv-merch__name {
   font-family: var(--wv-font-display);
   font-size: clamp(14px, 1.8vw, 19px);
   letter-spacing: 0.14em;
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--wv-fg);
   margin: 0;
 }
@@ -809,7 +812,14 @@
   border: 1px solid var(--wv-rule);
   overflow: hidden;
 }
-.wv-product__frame img { width: 100%; height: auto; display: block; }
+.wv-product__frame img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+}
 .wv-product__views { display: flex; gap: 10px; margin-top: 14px; }
 .wv-root .wv-product__view {
   flex: 1;
@@ -831,7 +841,7 @@
   font-weight: 400;
   font-size: clamp(24px, 3.4vw, 44px);
   letter-spacing: 0.05em;
-  text-transform: uppercase;
+  text-transform: none;
   line-height: 1.05;
   margin: 0;
   color: #fff;
