@@ -335,6 +335,24 @@ function Carousel({ label, children }) {
     return () => window.removeEventListener("resize", update);
   }, [update, children]);
 
+  // The track is a horizontal scroller. A vertical wheel or trackpad
+  // gesture over it — especially the side gutters beside a video frame —
+  // gets captured by that scroller and never moves the page. Forward a
+  // mostly-vertical gesture to the document; a mostly-horizontal one still
+  // slides the carousel.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const onWheel = (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      const line = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+      window.scrollBy(0, e.deltaY * line);
+    };
+    track.addEventListener("wheel", onWheel, { passive: false });
+    return () => track.removeEventListener("wheel", onWheel);
+  }, []);
+
   const scrollByPage = useCallback((dir) => {
     const track = trackRef.current;
     if (!track) return;
@@ -425,9 +443,9 @@ function Carousel({ label, children }) {
  * Hero (video + overlay wordmark + icon row)
  *   → Tour (centered · 2027 Live Set Tour Laylo notify CTA)
  *   → Merch (product over live-photo band)
- *   → Music (release carousel — big covers → streaming links)
- *   → Videos (ambient muted autoplay, clean frames)
  *   → EP slide (E/MOTION · debut EP · LISTEN NOW, live-show backdrop)
+ *   → Videos (ambient muted autoplay, clean frames)
+ *   → Music (release carousel — big covers → streaming links)
  *   → Footer (subscribe → Vault, icons)
  */
 export default function EmskiSiteV2() {
@@ -627,6 +645,33 @@ export default function EmskiSiteV2() {
         </div>
       </section>
 
+      {/* ── EP slide ─────────────────────────────────────── */}
+      <section className="wv-ep">
+        <FadeImg className="wv-ep__bg" src={FEATURED_EP.bg} alt="" aria-hidden="true" />
+        <div className="wv-ep__veil" />
+        <div className="wv-ep__content">
+          <h2 className="wv-ep__title wv-reveal">{FEATURED_EP.title}</h2>
+          <p className="wv-ep__tagline wv-reveal">{FEATURED_EP.tagline}</p>
+          <button
+            type="button"
+            className="wv-boxlink wv-reveal"
+            onClick={() => setListenOpen(true)}
+          >
+            {FEATURED_EP.cta}
+          </button>
+        </div>
+      </section>
+
+      {/* ── Music videos ─────────────────────────────────── */}
+      <section className="wv-section" id="video">
+        <h2 className="wv-section__title wv-reveal">VIDEOS</h2>
+        <Carousel label="Music videos">
+          {MUSIC_VIDEOS.map((v, i) => (
+            <MusicVideoCard video={v} index={i} key={v.id} />
+          ))}
+        </Carousel>
+      </section>
+
       {/* ── Music — COBRAH: one backdrop, titles scroll over it ── */}
       <section className="wv-music-band" id="music">
         <FadeImg className="wv-music-band__bg" src={MUSIC_BG} alt="" aria-hidden="true" />
@@ -667,33 +712,6 @@ export default function EmskiSiteV2() {
               Apple Music
             </a>
           </div>
-        </div>
-      </section>
-
-      {/* ── Music videos ─────────────────────────────────── */}
-      <section className="wv-section" id="video">
-        <h2 className="wv-section__title wv-reveal">VIDEOS</h2>
-        <Carousel label="Music videos">
-          {MUSIC_VIDEOS.map((v, i) => (
-            <MusicVideoCard video={v} index={i} key={v.id} />
-          ))}
-        </Carousel>
-      </section>
-
-      {/* ── EP slide ─────────────────────────────────────── */}
-      <section className="wv-ep">
-        <FadeImg className="wv-ep__bg" src={FEATURED_EP.bg} alt="" aria-hidden="true" />
-        <div className="wv-ep__veil" />
-        <div className="wv-ep__content">
-          <h2 className="wv-ep__title wv-reveal">{FEATURED_EP.title}</h2>
-          <p className="wv-ep__tagline wv-reveal">{FEATURED_EP.tagline}</p>
-          <button
-            type="button"
-            className="wv-boxlink wv-reveal"
-            onClick={() => setListenOpen(true)}
-          >
-            {FEATURED_EP.cta}
-          </button>
         </div>
       </section>
 

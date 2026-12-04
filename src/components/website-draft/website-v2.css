@@ -255,6 +255,10 @@
   display: flex;
   gap: 24px;
   overflow-x: auto;
+  /* hidden, not visible: visible would compute to auto and turn this into
+     a vertical scrollport, which swallows the wheel over the side gutters. */
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
   /* proximity, not mandatory — mandatory made vertical scrolls "catch"
      when the pointer passed over a carousel */
   scroll-snap-type: x proximity;
@@ -352,6 +356,9 @@
   display: block;
   border: 0;
   background: #000;
+  /* The shield is the click target. The iframe must not take wheel or
+     touch, or YouTube swallows the page scroll. */
+  pointer-events: none;
 }
 /* Video captions: COBRAH-exact 2.29vw (33px @1440), plain white */
 .wv-mv__title {
