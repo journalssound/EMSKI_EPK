@@ -422,12 +422,12 @@ function Carousel({ label, children }) {
 /**
  * Public-facing fan site at /website-draft — COBRAH-style redesign.
  *
- * Hero (video + difference-blend wordmark + icon row)
- *   → EP slide (E/MOTION · debut EP · LISTEN NOW, live-show backdrop)
- *   → Music videos (ambient muted autoplay, clean frames)
+ * Hero (video + overlay wordmark + icon row)
+ *   → Tour (centered · 2027 Live Set Tour Laylo notify CTA)
  *   → Merch (product over live-photo band)
  *   → Music (release carousel — big covers → streaming links)
- *   → Tour (centered · 2027 Live Set Tour Laylo notify CTA)
+ *   → Videos (ambient muted autoplay, clean frames)
+ *   → EP slide (E/MOTION · debut EP · LISTEN NOW, live-show backdrop)
  *   → Footer (subscribe → Vault, icons)
  */
 export default function EmskiSiteV2() {
@@ -535,74 +535,22 @@ export default function EmskiSiteV2() {
 
         <IconRow className="wv-icons--hero" />
 
-        {/* White wordmark, difference-blended so the video reads negative inside the letters */}
+        {/* Wordmark blends the raw video through itself — glassy COBRAH treatment */}
         <div className="wv-hero__name-wrap" ref={nameWrapRef}>
           <img className="wv-hero__name" src={logo} alt="EMSKI" />
         </div>
       </header>
 
-      {/* ── EP slide ─────────────────────────────────────── */}
-      <section className="wv-ep">
-        <FadeImg className="wv-ep__bg" src={FEATURED_EP.bg} alt="" aria-hidden="true" />
-        <div className="wv-ep__veil" />
-        <div className="wv-ep__content">
-          <h2 className="wv-ep__title wv-reveal">{FEATURED_EP.title}</h2>
-          <p className="wv-ep__tagline wv-reveal">{FEATURED_EP.tagline}</p>
-          <button
-            type="button"
-            className="wv-boxlink wv-reveal"
-            onClick={() => setListenOpen(true)}
-          >
-            {FEATURED_EP.cta}
-          </button>
-        </div>
-      </section>
+      {/* ── Tour ─────────────────────────────────────────── */}
+      <section className="wv-section wv-tour" id="tour">
+        <h2 className="wv-section__title wv-reveal">Tour</h2>
 
-      {/* ── Listen overlay — link-tree platform chooser ──── */}
-      {listenOpen ? (
-        <div
-          className="wv-listen"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Choose a streaming platform"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setListenOpen(false);
-          }}
-        >
-          <button
-            type="button"
-            className="wv-listen__close"
-            aria-label="Close"
-            onClick={() => setListenOpen(false)}
-          >
-            ×
-          </button>
-          <p className="wv-listen__title">{FEATURED_EP.title}</p>
-          <p className="wv-listen__sub">Choose your platform</p>
-          <div className="wv-listen__links">
-            {EP_LISTEN_LINKS.map((l) => (
-              <a
-                key={l.name}
-                className="wv-boxlink"
-                href={l.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {l.name}
-              </a>
-            ))}
-          </div>
+        <div className="wv-tour__notify wv-reveal">
+          <span className="wv-tour__notify-text">2027 Live Set Tour, get notified</span>
+          <a href="https://laylo.com/emski" target="_blank" rel="noopener noreferrer" className="wv-boxlink">
+            Get notified
+          </a>
         </div>
-      ) : null}
-
-      {/* ── Music videos ─────────────────────────────────── */}
-      <section className="wv-section" id="video">
-        <h2 className="wv-section__title wv-reveal">VIDEOS</h2>
-        <Carousel label="Music videos">
-          {MUSIC_VIDEOS.map((v, i) => (
-            <MusicVideoCard video={v} index={i} key={v.id} />
-          ))}
-        </Carousel>
       </section>
 
       {/* ── Merch ────────────────────────────────────────── */}
@@ -679,11 +627,6 @@ export default function EmskiSiteV2() {
         </div>
       </section>
 
-      {/* ── Product overlay ──────────────────────────────── */}
-      {product ? (
-        <ProductOverlay item={product} onClose={() => setProduct(null)} />
-      ) : null}
-
       {/* ── Music — COBRAH: one backdrop, titles scroll over it ── */}
       <section className="wv-music-band" id="music">
         <FadeImg className="wv-music-band__bg" src={MUSIC_BG} alt="" aria-hidden="true" />
@@ -727,17 +670,74 @@ export default function EmskiSiteV2() {
         </div>
       </section>
 
-      {/* ── Tour ─────────────────────────────────────────── */}
-      <section className="wv-section wv-tour" id="tour">
-        <h2 className="wv-section__title wv-reveal">Tour</h2>
+      {/* ── Music videos ─────────────────────────────────── */}
+      <section className="wv-section" id="video">
+        <h2 className="wv-section__title wv-reveal">VIDEOS</h2>
+        <Carousel label="Music videos">
+          {MUSIC_VIDEOS.map((v, i) => (
+            <MusicVideoCard video={v} index={i} key={v.id} />
+          ))}
+        </Carousel>
+      </section>
 
-        <div className="wv-tour__notify wv-reveal">
-          <span className="wv-tour__notify-text">2027 Live Set Tour, get notified</span>
-          <a href="https://laylo.com/emski" target="_blank" rel="noopener noreferrer" className="wv-boxlink">
-            Get notified
-          </a>
+      {/* ── EP slide ─────────────────────────────────────── */}
+      <section className="wv-ep">
+        <FadeImg className="wv-ep__bg" src={FEATURED_EP.bg} alt="" aria-hidden="true" />
+        <div className="wv-ep__veil" />
+        <div className="wv-ep__content">
+          <h2 className="wv-ep__title wv-reveal">{FEATURED_EP.title}</h2>
+          <p className="wv-ep__tagline wv-reveal">{FEATURED_EP.tagline}</p>
+          <button
+            type="button"
+            className="wv-boxlink wv-reveal"
+            onClick={() => setListenOpen(true)}
+          >
+            {FEATURED_EP.cta}
+          </button>
         </div>
       </section>
+
+      {/* ── Listen overlay — link-tree platform chooser ──── */}
+      {listenOpen ? (
+        <div
+          className="wv-listen"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose a streaming platform"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setListenOpen(false);
+          }}
+        >
+          <button
+            type="button"
+            className="wv-listen__close"
+            aria-label="Close"
+            onClick={() => setListenOpen(false)}
+          >
+            ×
+          </button>
+          <p className="wv-listen__title">{FEATURED_EP.title}</p>
+          <p className="wv-listen__sub">Choose your platform</p>
+          <div className="wv-listen__links">
+            {EP_LISTEN_LINKS.map((l) => (
+              <a
+                key={l.name}
+                className="wv-boxlink"
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {l.name}
+              </a>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* ── Product overlay ──────────────────────────────── */}
+      {product ? (
+        <ProductOverlay item={product} onClose={() => setProduct(null)} />
+      ) : null}
 
       {/* ── Footer ───────────────────────────────────────── */}
       <footer className="wv-footer">

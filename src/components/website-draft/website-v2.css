@@ -157,19 +157,16 @@
   margin-inline: auto;
   /* --wv-parallax is driven by a scroll listener in the component */
   transform: translateY(calc(-50% + var(--wv-parallax, 0px)));
-  /* True negative inside the letters. The logo is pure white with alpha,
-     and difference against white is a full invert of whatever is behind
-     it (the hero video). Transparent pixels leave the video unchanged.
-     The blend is on this layer — the same element that carries the
-     parallax transform — so the transformed box blends with the video
-     instead of isolating a child from it. .wv-hero's isolation keeps
-     that blend inside the hero; the video is inside that group. */
-  mix-blend-mode: difference;
+  /* Translucent treatment: overlay lets the raw video glow through the
+     wordmark instead of inverting it (old difference/negative look). */
+  mix-blend-mode: overlay;
 }
 .wv-hero__name {
   display: block;
   width: 100%;
   height: auto;
+  /* Soft edge shadow keeps the glassy wordmark legible on bright frames */
+  filter: drop-shadow(0 3px 28px rgba(0, 0, 0, 0.5));
   animation: wv-name-in 1200ms var(--wv-ease-out) 500ms both;
 }
 
