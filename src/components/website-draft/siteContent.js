@@ -169,9 +169,7 @@ export const MUSIC_VIDEOS = [
 
 // Music section — one live-photo backdrop behind all release slides (COBRAH).
 // Brightened in CSS so the overlay-blend titles still read glassy.
-// Crops of live-1.jpg, framed for the music band (wide desktop, tall mobile).
-export const MUSIC_BG = "/photos/bands/live-1-desktop.jpg";
-export const MUSIC_BG_MOBILE = "/photos/bands/live-1-mobile.jpg";
+export const MUSIC_BG = "/photos/live-1.jpg";
 
 // Tour section backdrop — wide room shot, same treatment as the merch band.
 export const TOUR_BG = "/photos/live-5.jpg";
@@ -200,9 +198,6 @@ export const TOUR_BG = "/photos/live-5.jpg";
  * `status` to "sold-out" when the run is gone. Treat this file as the
  * source of truth for what's buyable, not the Square dashboard.
  * ──────────────────────────────────────────────────────────────────────── */
-// Crops of live-4.jpg so Emma at the mic stays in the merch band.
-export const MERCH_BG = "/photos/bands/live-4-desktop.jpg";
-export const MERCH_BG_MOBILE = "/photos/bands/live-4-mobile.jpg";
 
 // Shown when a customer picks a backordered size. EDIT THIS to the real
 // lead time before launch — it's a promise to the customer, and right now

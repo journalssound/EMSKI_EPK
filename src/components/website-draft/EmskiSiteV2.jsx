@@ -7,10 +7,7 @@ import {
   FEATURED_EP,
   MUSIC_VIDEOS,
   MUSIC_BG,
-  MUSIC_BG_MOBILE,
   TOUR_BG,
-  MERCH_BG,
-  MERCH_BG_MOBILE,
   MERCH_ITEMS,
   MERCH_STORE_URL,
   BACKORDER_NOTE,
@@ -42,18 +39,6 @@ function IconRow({ className = "" }) {
 }
 
 /* ─── Image that fades in once loaded (no pop-in) ───────────────────────── */
-function BandPhoto({ className = "", desktop, mobile, alt = "" }) {
-  const webp = (src) => src.replace(/\.jpe?g$/i, ".webp");
-  return (
-    <picture className="wv-bandpic" aria-hidden="true">
-      <source media="(max-width: 768px)" srcSet={webp(mobile)} type="image/webp" />
-      <source media="(max-width: 768px)" srcSet={mobile} />
-      <source srcSet={webp(desktop)} type="image/webp" />
-      <FadeImg className={className} src={desktop} alt={alt} />
-    </picture>
-  );
-}
-
 function FadeImg({ className = "", ...props }) {
   const [loaded, setLoaded] = useState(false);
   // Cached images may already be complete before onLoad can fire.
@@ -592,11 +577,11 @@ export default function EmskiSiteV2() {
 
       {/* ── Merch ────────────────────────────────────────── */}
       <section className="wv-merch-band" id="merch">
-        <BandPhoto
-          className="wv-merch-band__bg"
-          desktop={MERCH_BG}
-          mobile={MERCH_BG_MOBILE}
+        <FadeImg
+          className="wv-merch-band__wash"
+          src={MERCH_ITEMS[0].image}
           alt=""
+          aria-hidden="true"
         />
         <div className="wv-merch-band__veil" />
         <div className="wv-merch-band__inner">
@@ -700,12 +685,7 @@ export default function EmskiSiteV2() {
 
       {/* ── Music — COBRAH: one backdrop, titles scroll over it ── */}
       <section className="wv-music-band" id="music">
-        <BandPhoto
-          className="wv-music-band__bg"
-          desktop={MUSIC_BG}
-          mobile={MUSIC_BG_MOBILE}
-          alt=""
-        />
+        <FadeImg className="wv-music-band__bg" src={MUSIC_BG} alt="" aria-hidden="true" />
         <div className="wv-music-band__veil" />
         <div className="wv-music-band__inner">
           <h2 className="wv-section__title wv-reveal">Music</h2>

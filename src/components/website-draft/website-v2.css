@@ -385,36 +385,28 @@
 }
 
 /* ───── Merch — live-photo band with floating product ───── */
-.wv-bandpic {
-  position: absolute;
-  inset: 0;
-  display: block;
-  margin: 0;
-}
-.wv-bandpic img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center center;
-}
 .wv-merch-band {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #000;
+  background: #070708;
 }
-.wv-merch-band__bg {
+.wv-merch-band__wash {
   position: absolute;
-  inset: 0;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(52px) brightness(0.28) saturate(0.55);
+  transform: scale(1.08);
+  pointer-events: none;
 }
-/* She's left of center in the wide crop; keep her on the open side of the card. */
-.wv-merch-band .wv-bandpic img { object-position: 42% 46%; }
 .wv-merch-band__veil {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Even weight, close to the tour band. No hard bar behind the title. */
-  background: rgba(0, 0, 0, 0.5);
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 42%, rgba(7, 7, 8, 0.42) 0%, rgba(5, 5, 6, 0.78) 100%);
 }
 .wv-merch-band__inner {
   position: relative;
@@ -423,9 +415,8 @@
 .wv-merch {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: center;
   gap: clamp(28px, 5vw, 64px);
-  padding-right: clamp(12px, 6vw, 96px);
 }
 .wv-merch__panel {
   width: 100%;
@@ -524,21 +515,24 @@
 /* ───── Music — COBRAH: one live-photo backdrop, titles scroll over it ───── */
 .wv-music-band {
   position: relative;
-  isolation: isolate;
   overflow: hidden;
-  background: #000;
 }
 .wv-music-band__bg {
   position: absolute;
   inset: 0;
-  object-position: 40% center;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* tame the blown stage lights so the screen-blend titles read evenly */
+  filter: brightness(0.5) contrast(0.85) saturate(1.1);
 }
 .wv-music-band__veil {
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  /* barely-there veil: the overlay-blend titles need the photo bright,
+     like the hero video behind the EMSKI wordmark */
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.48) 0%, rgba(0, 0, 0, 0.16) 18%, rgba(0, 0, 0, 0.04) 46%, rgba(0, 0, 0, 0.28) 100%);
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.08) 40%, rgba(0, 0, 0, 0.08) 60%, rgba(0, 0, 0, 0.35) 100%);
 }
 .wv-music-band__inner {
   position: relative;
@@ -604,7 +598,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: clamp(640px, 58vw, 900px);
   background: #000;
 }
 .wv-tour__bg {
@@ -716,7 +709,8 @@
   font-size: 12px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--wv-fg-dim);
+  color: #fff;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.85);
 }
 
 /* ───── Footer ───── */
@@ -1030,16 +1024,16 @@
   .wv-product__inner { grid-template-columns: 1fr; }
 }
 @media (max-width: 768px) {
-  .wv-tour {
-    min-height: 84svh;
+  .wv-section.wv-tour {
+    padding-top: 52px;
+    padding-bottom: 56px;
   }
   .wv-tour__bg { object-position: center 40%; }
-  .wv-merch {
-    justify-content: center;
-    padding-right: 0;
-    margin-top: 8vh;
+  .wv-tour__veil {
+    background:
+      radial-gradient(ellipse 92% 58% at 50% 46%, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.42) 50%, rgba(0, 0, 0, 0.18) 100%);
   }
-  .wv-merch-band .wv-bandpic img { object-position: center 36%; }
+  .wv-tour__notify-text { letter-spacing: 0.08em; font-size: 11px; }
 
   .wv-ep {
     aspect-ratio: auto;
