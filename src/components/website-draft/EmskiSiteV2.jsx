@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import logo from "../../assets/EMSKI-logo-white-rgb.png";
 import {
-  RELEASES,
+  DISCOGRAPHY,
   VAULT_URL,
   HERO_VIDEO_V2,
   FEATURED_EP,
@@ -202,14 +202,42 @@ function ProductOverlay({ item, onClose }) {
   );
 }
 
-/* ─── COBRAH albumTitle sizing: long titles step down so they fit ────────
- * Measured on cobrahcore.com: DOG/HUSH/TEA 8.75vw, SIGN FROM GOD 5.9vw,
- * BRAND NEW BITCH 5vw. */
-function albumTitleSize(title) {
-  const n = title.length;
-  if (n <= 8) return "clamp(34px, 8.75vw, 160px)";
-  if (n <= 13) return "clamp(26px, 5.9vw, 108px)";
-  return "clamp(22px, 5vw, 92px)";
+/* ─── Discography card — cover until play, then one Spotify embed ──────── */
+function CatalogCard({ track, active, onPlay }) {
+  const playing = active === track.id;
+  const meta =
+    track.release && track.release !== track.title
+      ? `${track.release} · ${track.year}`
+      : track.year;
+  return (
+    <article className="wv-disco__card">
+      <div className="wv-disco__stage">
+        {playing ? (
+          <iframe
+            className="wv-disco__embed"
+            title={`${track.title} on Spotify`}
+            src={`https://open.spotify.com/embed/track/${track.id}?utm_source=generator&theme=0`}
+            width="100%"
+            height="152"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            loading="lazy"
+          />
+        ) : (
+          <button
+            type="button"
+            className="wv-disco__hit"
+            onClick={() => onPlay(track.id)}
+            aria-label={`Play ${track.title}`}
+          >
+            <img className="wv-disco__cover" src={track.cover} alt="" />
+            <span className="wv-disco__badge">Play</span>
+          </button>
+        )}
+      </div>
+      <p className="wv-disco__title">{track.title}</p>
+      <p className="wv-disco__meta">{meta}</p>
+    </article>
+  );
 }
 
 /* ─── YouTube IFrame API loader (shared) ────────────────────────────────── */
@@ -446,12 +474,12 @@ function Carousel({ label, children }) {
  *   → Tour (centered · 2027 Live Set Tour Laylo notify CTA)
  *   → Merch (product over live-photo band)
  *   → EP slide (E/MOTION · debut EP · LISTEN NOW, live-show backdrop)
+ *   → Music (Spotify discography — cover until play)
  *   → Videos (ambient muted autoplay, clean frames)
- *   → Music (release carousel — big covers → streaming links)
  *   → Footer (subscribe → Vault, icons)
  */
 export default function EmskiSiteV2() {
-  const [releases, setReleases] = useState(RELEASES);
+  const [playingId, setPlayingId] = useState(null);
   const [listenOpen, setListenOpen] = useState(false);
   const [product, setProduct] = useState(null);
   const rootRef = useRef(null);
@@ -488,23 +516,6 @@ export default function EmskiSiteV2() {
     };
   }, []);
 
-  // Latest releases from Spotify via Cloudflare Pages Function; silent fallback.
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/releases")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`http_${r.status}`))))
-      .then((data) => {
-        if (cancelled) return;
-        if (Array.isArray(data?.releases) && data.releases.length > 0) {
-          setReleases(data.releases);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   // Scroll reveal (data attribute so React re-renders can't wipe it).
   useEffect(() => {
     const root = rootRef.current;
@@ -533,10 +544,9 @@ export default function EmskiSiteV2() {
       if (!el.dataset.revealed) io.observe(el);
     });
     return () => io.disconnect();
-  }, [releases]);
+  }, []);
 
   const spotifyUrl = SOCIAL_ICONS.find((s) => s.icon === "spotify")?.url;
-  const appleUrl = SOCIAL_ICONS.find((s) => s.icon === "apple")?.url;
 
   return (
     <div className="wv-root" ref={rootRef}>
@@ -673,6 +683,30 @@ export default function EmskiSiteV2() {
         </div>
       </section>
 
+      {/* ── Music — discography grid, embed on play ──────── */}
+      <section className="wv-music-band" id="music">
+        <FadeImg className="wv-music-band__bg" src={MUSIC_BG} alt="" aria-hidden="true" />
+        <div className="wv-music-band__veil" />
+        <div className="wv-music-band__inner">
+          <h2 className="wv-section__title wv-reveal">Music</h2>
+          <div className="wv-disco">
+            {DISCOGRAPHY.map((track) => (
+              <CatalogCard
+                key={track.id}
+                track={track}
+                active={playingId}
+                onPlay={setPlayingId}
+              />
+            ))}
+          </div>
+          <div className="wv-music__all wv-reveal">
+            <a href={spotifyUrl} target="_blank" rel="noopener noreferrer" className="wv-boxlink">
+              Listen on Spotify
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* ── Music videos ─────────────────────────────────── */}
       <section className="wv-section" id="video">
         <h2 className="wv-section__title wv-reveal">VIDEOS</h2>
@@ -681,49 +715,6 @@ export default function EmskiSiteV2() {
             <MusicVideoCard video={v} index={i} key={v.id} />
           ))}
         </Carousel>
-      </section>
-
-      {/* ── Music — COBRAH: one backdrop, titles scroll over it ── */}
-      <section className="wv-music-band" id="music">
-        <FadeImg className="wv-music-band__bg" src={MUSIC_BG} alt="" aria-hidden="true" />
-        <div className="wv-music-band__veil" />
-        <div className="wv-music-band__inner">
-          <h2 className="wv-section__title wv-reveal">Music</h2>
-          <Carousel label="Releases">
-            {releases.map((r, i) => (
-              <div
-                className="wv-carousel__item wv-rel wv-reveal"
-                key={r.id || r.title}
-                style={{ "--wv-delay": `${Math.min(i, 6) * 90}ms` }}
-              >
-                <a
-                  className="wv-rel__link"
-                  href={r.spotifyUrl || spotifyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span className="wv-rel__title" style={{ fontSize: albumTitleSize(r.title) }}>
-                    {r.title}
-                  </span>
-                  <span className="wv-rel__meta">
-                    {[r.label, r.releaseDate ? String(r.releaseDate).slice(0, 4) : null]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                  <span className="wv-boxlink">Listen now</span>
-                </a>
-              </div>
-            ))}
-          </Carousel>
-          <div className="wv-music__all wv-reveal">
-            <a href={spotifyUrl} target="_blank" rel="noopener noreferrer" className="wv-boxlink">
-              All music on Spotify
-            </a>
-            <a href={appleUrl} target="_blank" rel="noopener noreferrer" className="wv-boxlink">
-              Apple Music
-            </a>
-          </div>
-        </div>
       </section>
 
       {/* ── Listen overlay — link-tree platform chooser ──── */}

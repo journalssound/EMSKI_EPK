@@ -101,6 +101,34 @@ export const RELEASES = [
   { id: "fallback-8", title: "SWEAT",        label: "mau5trap",   releaseDate: "2025-04-25", cover: art("Music221/v4/46/4f/c6/464fc66c-247c-9682-e5e4-8abcad5adfc7/663918167199.jpg"), spotifyUrl: sp("2EzhFRr2MsmRsBPeeWR655") },
 ];
 
+/* ─── Discography — /website-draft Music grid, newest first ──────────────
+ * One card per song. e/MOTION is expanded to its six tracks (the earlier
+ * singles of those same songs are not repeated). `id` is the Spotify track
+ * id. Cover art comes from Spotify oEmbed. Add a song by appending a row.
+ * ──────────────────────────────────────────────────────────────────────── */
+const cover640 = (url) => url.replace("ab67616d00001e02", "ab67616d0000b273");
+
+export const DISCOGRAPHY = [
+  { id: "3V5BEPY0bRYA1dhRpfmZqq", title: "e/_00", release: "e/MOTION", year: "2026", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0269d101b585b68f3ac0d15c60") },
+  { id: "0QBqz3rbUS6nJvMd4ajr8z", title: "Wait For Me", release: "e/MOTION", year: "2026", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0269d101b585b68f3ac0d15c60") },
+  { id: "54aFODaDl0oThJFbZQeJwn", title: "Calm Down", release: "e/MOTION", year: "2026", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0269d101b585b68f3ac0d15c60") },
+  { id: "6grKIt0p4bBnduYJfQUriQ", title: "For You", release: "e/MOTION", year: "2026", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0269d101b585b68f3ac0d15c60") },
+  { id: "2m1Ipxt9SPz6hP4oL9aA6T", title: "Hold Me Up", release: "e/MOTION", year: "2026", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0269d101b585b68f3ac0d15c60") },
+  { id: "2aoxPNEjbIMcRqR2B0JlMj", title: "Never Let Go", release: "e/MOTION", year: "2026", cover: cover640("https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0269d101b585b68f3ac0d15c60") },
+  { id: "5VXcpMFZAdBMaYTgvLLRrO", title: "Relief", release: "Relief", year: "2026", cover: cover640("https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02fd6ac8b2a64b673ff29dbf85") },
+  { id: "3blTpMeg5rN4AXZfZUvEA4", title: "Reality", release: "Reality", year: "2026", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02b2a3e7b5e94b46f4834ab3fd") },
+  { id: "0UY5iCKWaFdm1sH6kv9JKd", title: "Duck & Cover", release: "Duck & Cover | Get Down", year: "2026", cover: cover640("https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02c4b3a6d563b50d2c0489edbe") },
+  { id: "5My0ZBlxJ5hgqdeMXTVcM2", title: "Get Down", release: "Duck & Cover | Get Down", year: "2026", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02c4b3a6d563b50d2c0489edbe") },
+  { id: "62wK4KeQvoDDdo813pZCZF", title: "DRIP", release: "DRIP", year: "2025", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0252e16c1ac4c40595497fca8f") },
+  { id: "0Aaj3xrVncL3Bu0MKGoxKh", title: "Roth (feat. EMSKI)", release: "Roth (feat. EMSKI)", year: "2025", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02917a0065b4e9a67ec50b3fb9") },
+  { id: "2lsHvYMw4lqSjWCwJhuuKE", title: "Body On Mine", release: "Body On Mine", year: "2025", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02d364d2942011f9f7bd607402") },
+  { id: "5jN9CZatmP4sQWBk6sYU3B", title: "Pyro", release: "Pyro", year: "2025", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0267fdfb05d0e8494ba9a5c778") },
+  { id: "4W2mMZrIdCu8wmHB9Eq2ER", title: "Bad Intentions", release: "Bad Intentions", year: "2025", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02cf3400024f62d597aac36f30") },
+  { id: "1VZqLJsdtzBP9qlrRFSnA0", title: "Heal (Tech Panda & Kenzani Remix)", release: "Heal (Tech Panda & Kenzani Remix)", year: "2025", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e025863f71500831cbcbbe10e00") },
+  { id: "2tP7W4KskPeCX38I5S9Jhx", title: "SWEAT", release: "SWEAT", year: "2025", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e029cfdcd85005a2892c7b2dcf5") },
+  { id: "2k4qRPGx4efmwB5sS4gfI0", title: "Heal", release: "Heal", year: "2025", cover: cover640("https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e027f44093b2c6f2650ed3771e7") },
+];
+
 // Streaming destinations (Listen-on links beneath the grid)
 export const STREAMING_LINKS = [
   {
