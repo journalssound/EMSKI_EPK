@@ -8,6 +8,8 @@ import {
   MUSIC_VIDEOS,
   MUSIC_BG,
   TOUR_BG,
+  MERCH_BG,
+  MERCH_BG_WEBP,
   MERCH_ITEMS,
   MERCH_STORE_URL,
   BACKORDER_NOTE,
@@ -577,12 +579,10 @@ export default function EmskiSiteV2() {
 
       {/* ── Merch ────────────────────────────────────────── */}
       <section className="wv-merch-band" id="merch">
-        <FadeImg
-          className="wv-merch-band__wash"
-          src={MERCH_ITEMS[0].image}
-          alt=""
-          aria-hidden="true"
-        />
+        <picture className="wv-merch-band__wash">
+          <source srcSet={MERCH_BG_WEBP} type="image/webp" />
+          <FadeImg src={MERCH_BG} alt="" aria-hidden="true" />
+        </picture>
         <div className="wv-merch-band__veil" />
         <div className="wv-merch-band__inner">
           <h2 className="wv-section__title wv-reveal">Merch</h2>

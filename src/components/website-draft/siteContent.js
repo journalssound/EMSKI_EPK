@@ -174,6 +174,10 @@ export const MUSIC_BG = "/photos/live-1.jpg";
 // Tour section backdrop — wide room shot, same treatment as the merch band.
 export const TOUR_BG = "/photos/live-5.jpg";
 
+// Merch band — darkened, slightly blurred e/MOTION art. The shirt stays the focus.
+export const MERCH_BG = "/photos/bands/merch-bg-emotion-art.jpg";
+export const MERCH_BG_WEBP = "/photos/bands/merch-bg-emotion-art.webp";
+
 /* ─── Merch ───────────────────────────────────────────────────────────────
  * Store-agnostic: each item just needs a `url` pointing at its product page.
  * When the Square Online store is live, set MERCH_STORE_URL and swap each
