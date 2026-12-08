@@ -216,7 +216,7 @@ function swirlParticles(tracks) {
       speed: (i % 9 === 0 ? -0.65 : 1) * (0.1 + (i % 6) * 0.028),
       orbit: 0.62 + (i % 5) * 0.1,
       phase: i * 1.37,
-      size: label.length > 18 ? 16 : 22 + (4 - depth) * 4,
+      size: label.length > 16 ? 22 : label.length > 11 ? 30 : 38,
       blue: track.release === "e/MOTION" || i % 4 === 0,
       opacity: 0.38 + (4 - depth) * 0.14,
     };
@@ -226,9 +226,13 @@ function swirlParticles(tracks) {
 function TitleSwirl({ tracks, spotifyUrl }) {
   const stageRef = useRef(null);
   const nodesRef = useRef([]);
+  const cardRef = useRef(null);
+  const cardImgRef = useRef(null);
   const pointer = useRef({ x: 0, y: 0, on: false });
   const visibleRef = useRef(false);
   const [playing, setPlaying] = useState(null);
+  const playingRef = useRef(null);
+  playingRef.current = playing;
   const [listMode, setListMode] = useState(false);
   const [reduced, setReduced] = useState(false);
   const particles = useMemo(() => swirlParticles(tracks), [tracks]);
@@ -255,114 +259,251 @@ function TitleSwirl({ tracks, spotifyUrl }) {
     if (!stage || listMode) return;
     let raf = 0;
     let running = false;
+    let sizing = false;
     let t = 0;
     let last = 0;
     const follow = { x: 0, y: 0 };
+    const n = particles.length;
     const pos = particles.map(() => ({ x: 0, y: 0 }));
+    const home = particles.map(() => ({ x: 0, y: 0 }));
+    const boxes = particles.map(() => ({ w: 80, h: 28 }));
     const size = { w: 0, h: 0 };
+    let gap = 18;
+    let margin = 22;
+
+    const fitWidth = () => {
+      const maxW = Math.max(40, size.w - margin * 2);
+      for (let i = 0; i < n; i++) {
+        const el = nodesRef.current[i];
+        if (!el) continue;
+        el.style.fontSize = "";
+        let wBox = el.offsetWidth;
+        let guard = 0;
+        while (wBox > maxW && guard < 6) {
+          const font = parseFloat(getComputedStyle(el).fontSize) || 16;
+          el.style.fontSize = `${Math.max(11, font * (maxW / wBox) * 0.96)}px`;
+          wBox = el.offsetWidth;
+          guard += 1;
+        }
+        boxes[i].w = el.offsetWidth;
+        boxes[i].h = el.offsetHeight;
+      }
+    };
+
+    const pack = () => {
+      const rows = [];
+      let row = [];
+      let rowW = 0;
+      const inner = size.w - margin * 2;
+      for (let i = 0; i < n; i++) {
+        const bw = boxes[i].w;
+        const next = row.length ? rowW + gap + bw : bw;
+        if (row.length && next > inner) {
+          rows.push(row);
+          row = [];
+          rowW = 0;
+        }
+        row.push(i);
+        rowW = row.length === 1 ? bw : rowW + gap + bw;
+      }
+      if (row.length) rows.push(row);
+      const rowH = rows.map((r) => Math.max(...r.map((i) => boxes[i].h)));
+      const content =
+        rowH.reduce((sum, h) => sum + h, 0) + gap * Math.max(0, rows.length - 1);
+      const minH = size.w >= 1200 ? 520 : size.w >= 800 ? 460 : content + margin * 2;
+      const target = Math.max(content + margin * 2, minH);
+      if (Math.abs(target - size.h) > 1) {
+        sizing = true;
+        stage.style.height = `${target}px`;
+        size.h = target;
+        sizing = false;
+      }
+      const vFree = Math.max(0, size.h - margin * 2 - rowH.reduce((s, h) => s + h, 0));
+      const vGap = rows.length > 1 ? vFree / (rows.length - 1) : 0;
+      let y = margin;
+      rows.forEach((r, ri) => {
+        const widths = r.reduce((s, i) => s + boxes[i].w, 0);
+        const free = Math.max(0, size.w - margin * 2 - widths);
+        const gutter = r.length > 1 ? free / (r.length - 1) : 0;
+        let x = r.length === 1 ? (size.w - widths) / 2 : margin;
+        r.forEach((i, idx) => {
+          home[i].x = x + boxes[i].w / 2;
+          home[i].y = y + rowH[ri] / 2;
+          x += boxes[i].w + (idx < r.length - 1 ? gutter : 0);
+        });
+        y += rowH[ri] + vGap;
+      });
+    };
 
     const measure = () => {
       size.w = stage.clientWidth;
-      size.h = stage.clientHeight;
+      gap = size.w < 720 ? 14 : 20;
+      margin = size.w < 720 ? 16 : 26;
+      fitWidth();
+      pack();
+    };
+
+    const clampOne = (i) => {
+      const hw = boxes[i].w / 2;
+      const hh = boxes[i].h / 2;
+      const minX = margin + hw;
+      const maxX = size.w - margin - hw;
+      const minY = margin + hh;
+      const maxY = size.h - margin - hh;
+      pos[i].x = minX > maxX ? size.w / 2 : Math.max(minX, Math.min(maxX, pos[i].x));
+      pos[i].y = minY > maxY ? size.h / 2 : Math.max(minY, Math.min(maxY, pos[i].y));
+    };
+
+    const separate = (pinned) => {
+      const card = pinned >= 0 ? cardBox(pinned) : null;
+      for (let pass = 0; pass < 16; pass++) {
+        let hit = false;
+        if (card) {
+          for (let i = 0; i < n; i++) {
+            if (i === pinned) continue;
+            const left = pos[i].x - boxes[i].w / 2;
+            const top = pos[i].y - boxes[i].h / 2;
+            const ox = Math.min(left + boxes[i].w, card.x + card.w + 10) - Math.max(left, card.x - 10);
+            const oy = Math.min(top + boxes[i].h, card.y + card.h + 10) - Math.max(top, card.y - 10);
+            if (ox > 0.4 && oy > 0.4) {
+              hit = true;
+              const cx = card.x + card.w / 2;
+              const cy = card.y + card.h / 2;
+              if (ox < oy) pos[i].x += (pos[i].x < cx ? -1 : 1) * (ox + 4);
+              else pos[i].y += (pos[i].y < cy ? -1 : 1) * (oy + 4);
+            }
+          }
+        }
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const limitX = (boxes[i].w + boxes[j].w) / 2 + gap;
+            const limitY = (boxes[i].h + boxes[j].h) / 2 + gap;
+            let dx = pos[i].x - pos[j].x;
+            let dy = pos[i].y - pos[j].y;
+            if (dx === 0 && dy === 0) {
+              dx = 0.6;
+              dy = -0.2;
+            }
+            const overlapX = limitX - Math.abs(dx);
+            const overlapY = limitY - Math.abs(dy);
+            if (overlapX > 0.3 && overlapY > 0.3) {
+              hit = true;
+              const onX = overlapX <= overlapY;
+              const push = (onX ? overlapX : overlapY) + 0.6;
+              const dir = (onX ? dx : dy) < 0 ? -1 : 1;
+              const mx = onX ? dir * push : 0;
+              const my = onX ? 0 : dir * push;
+              if (i === pinned) {
+                pos[j].x -= mx;
+                pos[j].y -= my;
+              } else if (j === pinned) {
+                pos[i].x += mx;
+                pos[i].y += my;
+              } else {
+                pos[i].x += mx / 2;
+                pos[i].y += my / 2;
+                pos[j].x -= mx / 2;
+                pos[j].y -= my / 2;
+              }
+            }
+          }
+        }
+        if (!hit) break;
+      }
+    };
+
+    const nearestTitle = () => {
+      if (!pointer.current.on) return -1;
+      const px = pointer.current.x;
+      const py = pointer.current.y;
+      let best = -1;
+      let bestD = Infinity;
+      for (let i = 0; i < n; i++) {
+        const hw = boxes[i].w / 2 + 18;
+        const hh = boxes[i].h / 2 + 14;
+        if (Math.abs(px - pos[i].x) <= hw && Math.abs(py - pos[i].y) <= hh) {
+          const d = (px - pos[i].x) ** 2 + (py - pos[i].y) ** 2;
+          if (d < bestD) {
+            best = i;
+            bestD = d;
+          }
+        }
+      }
+      return best;
+    };
+
+    const cardBox = (index) => {
+      const cardW = size.w < 768 ? 120 : 152;
+      const hw = boxes[index].w / 2;
+      const leftSide = pos[index].x > size.w * 0.55;
+      let x = leftSide ? pos[index].x - hw - 18 - cardW : pos[index].x + hw + 18;
+      let y = pos[index].y - cardW * 0.42;
+      x = Math.max(margin, Math.min(size.w - margin - cardW, x));
+      y = Math.max(margin, Math.min(size.h - margin - cardW, y));
+      return { x, y, w: cardW, h: cardW };
+    };
+
+    const placeCard = (index) => {
+      const card = cardRef.current;
+      const img = cardImgRef.current;
+      if (!card || !img) return null;
+      if (playingRef.current || index < 0) {
+        card.style.opacity = "0";
+        return null;
+      }
+      const track = particles[index].track;
+      if (img.dataset.id !== track.id) {
+        img.src = track.cover;
+        img.dataset.id = track.id;
+      }
+      const box = cardBox(index);
+      card.style.width = `${box.w}px`;
+      card.style.height = `${box.h}px`;
+      card.style.opacity = "1";
+      card.style.transform = `translate3d(${box.x}px, ${box.y}px, 0)`;
+      return box;
     };
 
     const layout = (time) => {
       const { w, h } = size;
       if (w < 10 || h < 10) return;
-      const cx = w * 0.5 + follow.x;
-      const cy = h * 0.5 + follow.y;
-      const rx = w * 0.4;
-      const ry = h * 0.38;
-      for (let i = 0; i < particles.length; i++) {
+      const amp = reduced ? 0 : Math.min(7, gap * 0.32);
+      for (let i = 0; i < n; i++) {
         const p = particles[i];
-        if (reduced) {
-          const ring = 0.58 + (i % 3) * 0.16;
-          pos[i].x = w * 0.5 + Math.cos(p.angle) * rx * ring;
-          pos[i].y = h * 0.5 + Math.sin(p.angle) * ry * ring;
-        } else {
-          const a = p.angle + time * p.speed;
-          const wob = Math.sin(time * 0.32 + p.phase) * 0.08;
-          pos[i].x =
-            cx +
-            Math.cos(a) * rx * (p.orbit + wob) +
-            Math.cos(a * 2 + p.phase) * rx * 0.07;
-          pos[i].y =
-            cy +
-            Math.sin(a) * ry * (p.orbit * 0.9 + wob) +
-            Math.sin(a * 1.7 + p.phase) * ry * 0.06;
-        }
+        const a = p.angle + time * p.speed;
+        pos[i].x = home[i].x + Math.cos(a) * amp + follow.x;
+        pos[i].y = home[i].y + Math.sin(a * 0.85) * amp * 0.7 + follow.y;
       }
-      if (!reduced) {
-        const base = Math.max(128, Math.min(w, h) * 0.2);
-        for (let pass = 0; pass < 3; pass++) {
-          for (let i = 0; i < pos.length; i++) {
-            for (let j = i + 1; j < pos.length; j++) {
-              let dx = pos[i].x - pos[j].x;
-              let dy = pos[i].y - pos[j].y;
-              const min =
-                base +
-                (particles[i].label.length > 16 || particles[j].label.length > 16 ? 24 : 0);
-              const d2 = dx * dx + dy * dy;
-              if (d2 > 0 && d2 < min * min) {
-                const d = Math.sqrt(d2);
-                const push = (min - d) * 0.16;
-                dx /= d;
-                dy /= d;
-                pos[i].x += dx * push;
-                pos[i].y += dy * push;
-                pos[j].x -= dx * push;
-                pos[j].y -= dy * push;
-              }
-            }
-          }
-        }
-        if (pointer.current.on) {
-          const reach = Math.min(170, Math.min(w, h) * 0.2);
-          const px = pointer.current.x;
-          const py = pointer.current.y;
-          let nearest = -1;
-          let nearestD = 150;
-          for (let i = 0; i < pos.length; i++) {
-            const dx = pos[i].x - px;
-            const dy = pos[i].y - py;
-            const d = Math.hypot(dx, dy);
-            if (d < nearestD) {
-              nearest = i;
-              nearestD = d;
-            }
-          }
-          if (nearest >= 0) {
-            pos[nearest].x += (px - pos[nearest].x) * 0.4;
-            pos[nearest].y += (py - pos[nearest].y) * 0.4;
-          }
-          for (let i = 0; i < pos.length; i++) {
-            if (i === nearest) continue;
-            let dx = pos[i].x - px;
-            let dy = pos[i].y - py;
-            const d2 = dx * dx + dy * dy;
-            if (d2 > 0 && d2 < reach * reach) {
-              const d = Math.sqrt(d2);
-              const push = ((reach - d) / reach) * 48;
-              pos[i].x += (dx / d) * push;
-              pos[i].y += (dy / d) * push;
-            }
+      let pinned = -1;
+      if (!reduced && pointer.current.on) {
+        pinned = nearestTitle();
+        const reach = Math.min(150, w * 0.16);
+        const px = pointer.current.x;
+        const py = pointer.current.y;
+        for (let i = 0; i < n; i++) {
+          if (i === pinned) continue;
+          let dx = pos[i].x - px;
+          let dy = pos[i].y - py;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > 0 && d2 < reach * reach) {
+            const d = Math.sqrt(d2);
+            const push = ((reach - d) / reach) * 28;
+            pos[i].x += (dx / d) * push;
+            pos[i].y += (dy / d) * push;
           }
         }
       }
-      const scale = w < 700 ? 0.52 : 1;
-      for (let i = 0; i < pos.length; i++) {
+      for (let round = 0; round < 3; round++) {
+        separate(pinned);
+        for (let i = 0; i < n; i++) clampOne(i);
+      }
+      separate(pinned);
+      for (let i = 0; i < n; i++) {
         const el = nodesRef.current[i];
         if (!el) continue;
-        const p = particles[i];
-        const est = Math.min(w * 0.92, p.size * scale * p.label.length);
-        const half = est / 2 + 8;
-        const x =
-          half * 2 >= w
-            ? w / 2
-            : Math.max(half, Math.min(w - half, pos[i].x));
-        const y = Math.max(28, Math.min(h - 28, pos[i].y));
-        el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+        el.style.transform = `translate3d(${pos[i].x}px, ${pos[i].y}px, 0) translate(-50%, -50%)`;
       }
+      placeCard(pinned);
       stage.classList.add("is-ready");
     };
 
@@ -372,14 +513,16 @@ function TitleSwirl({ tracks, spotifyUrl }) {
       last = now;
       t += dt;
       if (pointer.current.on) {
-        const tx = (pointer.current.x - size.w * 0.5) * 0.1;
-        const ty = (pointer.current.y - size.h * 0.5) * 0.1;
+        const tx = (pointer.current.x - size.w * 0.5) * 0.04;
+        const ty = (pointer.current.y - size.h * 0.5) * 0.04;
         follow.x += (tx - follow.x) * 0.05;
         follow.y += (ty - follow.y) * 0.05;
       } else {
         follow.x *= 0.94;
         follow.y *= 0.94;
       }
+      follow.x = Math.max(-10, Math.min(10, follow.x));
+      follow.y = Math.max(-8, Math.min(8, follow.y));
       layout(t);
       raf = requestAnimationFrame(tick);
     };
@@ -402,9 +545,16 @@ function TitleSwirl({ tracks, spotifyUrl }) {
     };
 
     measure();
-    const ro = new ResizeObserver(() => {
+    layout(0);
+    document.fonts?.ready?.then(() => {
+      if (!stage.isConnected) return;
       measure();
-      if (reduced) layout(0);
+      layout(t);
+    });
+    const ro = new ResizeObserver(() => {
+      if (sizing) return;
+      measure();
+      if (!running) layout(t);
     });
     ro.observe(stage);
     const io = new IntersectionObserver(
@@ -460,10 +610,45 @@ function TitleSwirl({ tracks, spotifyUrl }) {
             aria-label={`Play ${p.track.title}`}
             onClick={() => setPlaying(p.track)}
           >
-            <img className="wv-swirl__thumb" src={p.track.cover} alt="" />
             <span className="wv-swirl__label">{p.label}</span>
           </button>
         ))}
+        <div className="wv-swirl__card" ref={cardRef} aria-hidden="true">
+          <img ref={cardImgRef} alt="" />
+        </div>
+        {playing ? (
+          <div
+            className="wv-now-scrim"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setPlaying(null);
+            }}
+          >
+            <div className="wv-now" role="region" aria-label={`Now playing ${playing.title}`}>
+              <button
+                type="button"
+                className="wv-now__close"
+                aria-label="Close"
+                onClick={() => setPlaying(null)}
+              >
+                ×
+              </button>
+              <img className="wv-now__cover" src={playing.cover} alt="" />
+              <div className="wv-now__copy">
+                <p className="wv-now__title">{playing.title}</p>
+                <p className="wv-now__meta">{playingMeta}</p>
+              </div>
+              <iframe
+                className="wv-now__embed"
+                title={`${playing.title} on Spotify`}
+                src={`https://open.spotify.com/embed/track/${playing.id}?utm_source=generator&theme=0`}
+                width="100%"
+                height="152"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {listMode ? (
@@ -484,33 +669,6 @@ function TitleSwirl({ tracks, spotifyUrl }) {
             </li>
           ))}
         </ul>
-      ) : null}
-
-      {playing ? (
-        <div className="wv-now" role="region" aria-label={`Now playing ${playing.title}`}>
-          <button
-            type="button"
-            className="wv-now__close"
-            aria-label="Close"
-            onClick={() => setPlaying(null)}
-          >
-            ×
-          </button>
-          <img className="wv-now__cover" src={playing.cover} alt="" />
-          <div className="wv-now__copy">
-            <p className="wv-now__title">{playing.title}</p>
-            <p className="wv-now__meta">{playingMeta}</p>
-          </div>
-          <iframe
-            className="wv-now__embed"
-            title={`${playing.title} on Spotify`}
-            src={`https://open.spotify.com/embed/track/${playing.id}?utm_source=generator&theme=0`}
-            width="100%"
-            height="152"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            loading="lazy"
-          />
-        </div>
       ) : null}
 
       <div className="wv-swirl__bar">

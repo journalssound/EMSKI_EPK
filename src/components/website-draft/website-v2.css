@@ -530,7 +530,10 @@
 }
 .wv-music-band__inner {
   position: relative;
-  padding: clamp(88px, 14vh, 170px) var(--wv-pad-x);
+  padding: clamp(56px, 8vh, 100px) var(--wv-pad-x) clamp(28px, 4vh, 48px);
+}
+.wv-music-band .wv-section__title {
+  margin-bottom: 8px;
 }
 .wv-rel {
   width: 100%;
@@ -580,7 +583,6 @@
   position: relative;
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  height: clamp(520px, 68vh, 740px);
   overflow: hidden;
   touch-action: pan-y;
 }
@@ -588,9 +590,9 @@
   position: absolute;
   left: 0;
   top: 0;
-  z-index: 1;
+  z-index: 5;
   display: block;
-  max-width: 46vw;
+  max-width: none;
   font-family: var(--wv-font-display);
   font-size: calc(var(--swirl-size) * 1px);
   font-weight: 400;
@@ -607,19 +609,25 @@
 .wv-swirl__label {
   display: block;
   white-space: nowrap;
-  transition: transform 180ms var(--wv-ease-out);
 }
-.wv-swirl__thumb {
+.wv-swirl__card {
   position: absolute;
-  right: calc(100% + 10px);
-  top: 50%;
-  width: 46px;
-  height: 46px;
-  object-fit: cover;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 152px;
+  height: 152px;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(-50%) scale(0.86);
-  transition: opacity 180ms var(--wv-ease), transform 180ms var(--wv-ease-out);
+  background: #111;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  transition: opacity 160ms var(--wv-ease);
+}
+.wv-swirl__card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .wv-root .wv-swirl.is-playing .wv-swirl__title {
   opacity: calc(var(--swirl-opacity) * 0.28);
@@ -632,13 +640,6 @@
   z-index: 3;
   opacity: 1;
   color: #fff;
-}
-.wv-root .wv-swirl__title:hover .wv-swirl__label,
-.wv-root .wv-swirl__title:focus-visible .wv-swirl__label { transform: scale(1.14); }
-.wv-root .wv-swirl__title:hover .wv-swirl__thumb,
-.wv-root .wv-swirl__title:focus-visible .wv-swirl__thumb {
-  opacity: 1;
-  transform: translateY(-50%) scale(1);
 }
 .wv-swirl.is-list .wv-swirl__stage { display: none; }
 
@@ -675,24 +676,32 @@
 }
 .wv-songlist__row:hover .wv-songlist__play { color: #fff; }
 
+.wv-now-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.58);
+}
 .wv-now {
   position: relative;
-  z-index: 4;
-  width: min(520px, 100%);
-  margin: 18px auto 0;
-  padding: 16px 16px 14px;
+  width: min(680px, 100%);
+  padding: 22px 22px 18px;
   display: grid;
-  grid-template-columns: 88px 1fr;
-  gap: 8px 16px;
+  grid-template-columns: 120px 1fr;
+  gap: 10px 18px;
   align-items: center;
-  background: rgba(8, 8, 8, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(8, 8, 8, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.22);
 }
-.wv-now__cover { width: 88px; height: 88px; object-fit: cover; display: block; }
+.wv-now__cover { width: 120px; height: 120px; object-fit: cover; display: block; }
 .wv-now__title {
   margin: 0 28px 0 0;
   font-family: var(--wv-font-display);
-  font-size: 16px;
+  font-size: 20px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.2;
@@ -727,21 +736,25 @@
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 18px 28px;
-  margin-top: 28px;
+  gap: 16px 28px;
+  margin-top: 12px;
+}
+@media (max-width: 1100px) {
+  .wv-root .wv-swirl__title { font-size: calc(var(--swirl-size) * 0.72px); }
 }
 @media (max-width: 768px) {
-  .wv-swirl__stage { height: 640px; }
-  .wv-root .wv-swirl__title { font-size: calc(var(--swirl-size) * 0.52px); }
-  .wv-swirl__thumb { width: 36px; height: 36px; }
+  .wv-root .wv-swirl__title { font-size: max(13px, calc(var(--swirl-size) * 0.46px)); }
+  .wv-swirl__card { width: 120px; height: 120px; }
+  .wv-now { grid-template-columns: 88px 1fr; padding: 16px; }
+  .wv-now__cover { width: 88px; height: 88px; }
+  .wv-now__title { font-size: 16px; }
   .wv-root .wv-songlist__row { grid-template-columns: 44px 1fr auto; gap: 10px; }
   .wv-root .wv-songlist__row img { width: 44px; height: 44px; }
   .wv-songlist__year { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wv-swirl__title { will-change: auto; }
-  .wv-swirl__label,
-  .wv-swirl__thumb { transition: none; }
+  .wv-swirl__card { transition: none; }
 }
 
 /* ───── Tour (COBRAH: two columns — info left, action right) ───── */
