@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import logo from "../../assets/EMSKI-logo-white-rgb.png";
@@ -256,12 +257,14 @@ function groupMeta(group) {
   return `Single · ${group.year}`;
 }
 
-function NowPanel({ release, active, onPick, onClose, inline = false }) {
+function NowPanel({ release, active, onPick, onClose, inline = false, dialogRef }) {
   const multi = release.tracks.length > 1;
   return (
     <div
+      ref={dialogRef}
       className={`wv-now${inline ? " wv-now--inline" : ""}${multi ? " is-multi" : ""}`}
-      role="region"
+      role="dialog"
+      aria-modal={inline ? undefined : "true"}
       aria-label={`Now playing ${release.title}`}
     >
       <button type="button" className="wv-now__close" aria-label="Close" onClick={onClose}>
@@ -313,6 +316,8 @@ function CoverCarousel({ tracks, spotifyUrl }) {
   const [activeId, setActiveId] = useState(null);
   const [listMode, setListMode] = useState(false);
   const [selected, setSelected] = useState(0);
+  const dialogRef = useRef(null);
+  const openerRef = useRef(null);
   const autoplay = useRef(
     Autoplay({ delay: 4200, stopOnInteraction: true, stopOnMouseEnter: true })
   );
@@ -320,15 +325,6 @@ function CoverCarousel({ tracks, spotifyUrl }) {
     { loop: true, align: "center", skipSnaps: false, dragFree: false },
     reduced ? [] : [autoplay.current]
   );
-
-  useEffect(() => {
-    if (!playing) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") closePlayer();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [playing]);
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -350,14 +346,15 @@ function CoverCarousel({ tracks, spotifyUrl }) {
             });
           }
           const distance = Math.abs(diff) * count;
-          const node = emblaApi.slideNodes()[slideIndex];
+          const node = emblaApi.slideNodes()[slideIndex]?.querySelector(".wv-covers__fit");
+          if (!node) return;
           if (reduced) {
             node.style.transform = "none";
             node.style.opacity = "1";
             return;
           }
-          const scale = clampNum(1 - distance * 0.12, 0.84, 1);
-          const opacity = clampNum(1 - distance * 0.34, 0.45, 1);
+          const scale = clampNum(1 - distance * 0.1, 0.88, 1);
+          const opacity = clampNum(1 - distance * 0.28, 0.55, 1);
           node.style.transform = `scale(${scale})`;
           node.style.opacity = String(opacity);
         });
@@ -375,6 +372,18 @@ function CoverCarousel({ tracks, spotifyUrl }) {
       emblaApi.off("select", onSelect);
     };
   }, [emblaApi, reduced]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    const reinit = () => emblaApi.reInit();
+    window.addEventListener("resize", reinit);
+    const images = [...emblaApi.rootNode().querySelectorAll("img")];
+    images.forEach((img) => {
+      if (!img.complete) img.addEventListener("load", reinit, { once: true });
+    });
+    reinit();
+    return () => window.removeEventListener("resize", reinit);
+  }, [emblaApi, releases]);
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -432,6 +441,7 @@ function CoverCarousel({ tracks, spotifyUrl }) {
       emblaApi?.scrollTo(index);
       return;
     }
+    openerRef.current = document.activeElement;
     setPlaying(group);
     setActiveId(group.tracks.length === 1 ? group.tracks[0].id : null);
   };
@@ -445,6 +455,43 @@ function CoverCarousel({ tracks, spotifyUrl }) {
     setActiveId(null);
   };
   const activeTrack = playing?.tracks.find((song) => song.id === activeId) || null;
+
+  useEffect(() => {
+    if (!playing || listMode) return;
+    const root = dialogRef.current;
+    if (!root) return;
+    const previous = openerRef.current;
+    const items = () =>
+      [...root.querySelectorAll("button, iframe")].filter((el) => !el.hasAttribute("disabled"));
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closePlayer();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const list = items();
+      if (!list.length) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    items()[0]?.focus();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+      previous?.focus?.();
+    };
+  }, [playing, listMode, activeId]);
 
   return (
     <div className={`wv-covers${listMode ? " is-list" : ""}${reduced ? " is-still" : ""}${canHover ? " is-pointer" : ""}`}>
@@ -475,6 +522,7 @@ function CoverCarousel({ tracks, spotifyUrl }) {
                   className={`wv-covers__slide${index === selected ? " is-selected" : ""}`}
                   key={group.key}
                 >
+                  <div className="wv-covers__fit">
                   <button
                     type="button"
                     className="wv-covers__hit"
@@ -500,6 +548,7 @@ function CoverCarousel({ tracks, spotifyUrl }) {
                       </span>
                     </span>
                   </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -510,7 +559,10 @@ function CoverCarousel({ tracks, spotifyUrl }) {
           <button type="button" className="wv-covers__arrow wv-covers__arrow--next" aria-label="Next release" onClick={() => go(1)}>
             →
           </button>
-          {playing ? (
+        </div>
+      )}
+      {playing && !listMode
+        ? createPortal(
             <div
               className="wv-now-scrim"
               onClick={(e) => {
@@ -522,11 +574,12 @@ function CoverCarousel({ tracks, spotifyUrl }) {
                 active={activeTrack}
                 onPick={setActiveId}
                 onClose={closePlayer}
+                dialogRef={dialogRef}
               />
-            </div>
-          ) : null}
-        </div>
-      )}
+            </div>,
+            document.body
+          )
+        : null}
 
       {listMode && playing ? (
         <NowPanel
