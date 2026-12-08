@@ -578,70 +578,110 @@
   width: min(420px, 72%);
 }
 .wv-rel__link:hover .wv-boxlink { background: var(--wv-fg); color: var(--wv-bg); }
-/* Title swirl. Positions are transforms written from one animation frame. */
-.wv-swirl__stage {
+/* Cover carousel. Embla owns the scroll; scale is a transform on each slide. */
+.wv-covers__frame {
   position: relative;
   width: 100vw;
   margin-left: calc(50% - 50vw);
+}
+.wv-covers__viewport { overflow: hidden; }
+.wv-covers__row {
+  display: flex;
+  touch-action: pan-y pinch-zoom;
+  margin-left: -12px;
+}
+.wv-covers__slide {
+  flex: 0 0 320px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.wv-root .wv-covers__hit {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
   overflow: hidden;
-  touch-action: pan-y;
-}
-.wv-root .wv-swirl__title {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 5;
-  display: block;
-  max-width: none;
-  font-family: var(--wv-font-display);
-  font-size: calc(var(--swirl-size) * 1px);
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--swirl-color);
-  opacity: var(--swirl-opacity);
-  will-change: transform;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.wv-root .wv-swirl__stage:not(.is-ready) .wv-swirl__title { opacity: 0; }
-.wv-swirl__label {
-  display: block;
-  white-space: nowrap;
-}
-.wv-swirl__card {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 4;
-  width: 152px;
-  height: 152px;
-  opacity: 0;
-  pointer-events: none;
   background: #111;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-  transition: opacity 160ms var(--wv-ease);
+  transition: transform 240ms var(--wv-ease-out);
 }
-.wv-swirl__card img {
+.wv-covers__hit img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.wv-root .wv-swirl.is-playing .wv-swirl__title {
-  opacity: calc(var(--swirl-opacity) * 0.28);
+.wv-covers__shade {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 18px 16px 16px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.28) 48%, rgba(0, 0, 0, 0.05) 100%);
+  opacity: 0;
+  transition: opacity 220ms var(--wv-ease);
 }
-.wv-root .wv-swirl.is-playing .wv-swirl__title.is-current {
-  opacity: calc(var(--swirl-opacity) * 0.55);
+.wv-covers__play {
+  width: 46px;
+  height: 46px;
+  border: 1px solid #4ec8ff;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
 }
-.wv-root .wv-swirl__title:hover,
-.wv-root .wv-swirl__title:focus-visible {
-  z-index: 3;
-  opacity: 1;
+.wv-covers__play::after {
+  content: "";
+  width: 0;
+  height: 0;
+  margin-left: 3px;
+  border-style: solid;
+  border-width: 7px 0 7px 12px;
+  border-color: transparent transparent transparent #4ec8ff;
+}
+.wv-covers__copy { display: flex; flex-direction: column; gap: 6px; }
+.wv-covers__name {
+  font-family: var(--wv-font-display);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
   color: #fff;
 }
-.wv-swirl.is-list .wv-swirl__stage { display: none; }
+.wv-covers__meta {
+  font-family: var(--wv-font-display);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #4ec8ff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wv-covers__hit:hover .wv-covers__shade,
+  .wv-covers__hit:focus-visible .wv-covers__shade { opacity: 1; }
+  .wv-covers__hit:hover,
+  .wv-covers__hit:focus-visible { transform: translateY(-6px); }
+  .wv-covers__slide:hover,
+  .wv-covers__slide:focus-within { opacity: 1 !important; }
+}
+@media (hover: none) {
+  .wv-covers__slide.is-selected .wv-covers__shade { opacity: 1; }
+}
+.wv-root .wv-covers__arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 42px;
+  height: 42px;
+  margin-top: -21px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  color: #fff;
+  font-family: var(--wv-font-display);
+  font-size: 18px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.wv-covers__arrow--prev { left: 14px; }
+.wv-covers__arrow--next { right: 14px; }
+.wv-root .wv-covers__arrow:hover { background: #fff; color: #000; }
 
 .wv-songlist {
   width: min(640px, 100%);
@@ -731,20 +771,23 @@
   color: rgba(255, 255, 255, 0.64);
 }
 .wv-now__close:hover { color: #fff; }
-.wv-swirl__bar {
+.wv-now--inline {
+  margin: 8px auto 0;
+}
+.wv-covers__bar {
   display: flex;
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
   gap: 16px 28px;
-  margin-top: 12px;
+  margin-top: 18px;
 }
 @media (max-width: 1100px) {
-  .wv-root .wv-swirl__title { font-size: calc(var(--swirl-size) * 0.72px); }
+  .wv-covers__slide { flex-basis: 280px; }
 }
 @media (max-width: 768px) {
-  .wv-root .wv-swirl__title { font-size: max(13px, calc(var(--swirl-size) * 0.46px)); }
-  .wv-swirl__card { width: 120px; height: 120px; }
+  .wv-covers__slide { flex-basis: 70vw; padding: 8px 8px; }
+  .wv-covers__name { font-size: 13px; }
   .wv-now { grid-template-columns: 88px 1fr; padding: 16px; }
   .wv-now__cover { width: 88px; height: 88px; }
   .wv-now__title { font-size: 16px; }
@@ -753,8 +796,8 @@
   .wv-songlist__year { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wv-swirl__title { will-change: auto; }
-  .wv-swirl__card { transition: none; }
+  .wv-covers__hit,
+  .wv-covers__shade { transition: none; }
 }
 
 /* ───── Tour (COBRAH: two columns — info left, action right) ───── */
