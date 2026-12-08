@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import logo from "../../assets/EMSKI-logo-white-rgb.png";
@@ -222,16 +222,95 @@ function clampNum(n, min, max) {
   return Math.min(Math.max(n, min), max);
 }
 
-function releaseMeta(track) {
-  return track.release && track.release !== track.title
-    ? `${track.release} · ${track.year}`
-    : track.year;
+const RELEASE_KIND = {
+  "e/MOTION": "EP",
+  "Duck & Cover | Get Down": "EP",
+};
+
+function groupReleases(tracks) {
+  const groups = [];
+  const byName = new Map();
+  for (const track of tracks) {
+    let group = byName.get(track.release);
+    if (!group) {
+      const kind = RELEASE_KIND[track.release] || "Single";
+      group = {
+        key: track.release,
+        title: track.release,
+        year: track.year,
+        cover: track.cover,
+        kind,
+        tracks: [],
+      };
+      byName.set(track.release, group);
+      groups.push(group);
+    }
+    group.tracks.push(track);
+  }
+  return groups;
+}
+
+function groupMeta(group) {
+  const count = group.tracks.length;
+  if (count > 1) return `${group.kind} · ${count} songs · ${group.year}`;
+  return `Single · ${group.year}`;
+}
+
+function NowPanel({ release, active, onPick, onClose, inline = false }) {
+  const multi = release.tracks.length > 1;
+  return (
+    <div
+      className={`wv-now${inline ? " wv-now--inline" : ""}${multi ? " is-multi" : ""}`}
+      role="region"
+      aria-label={`Now playing ${release.title}`}
+    >
+      <button type="button" className="wv-now__close" aria-label="Close" onClick={onClose}>
+        ×
+      </button>
+      <img className="wv-now__cover" src={release.cover} alt="" />
+      <div className="wv-now__copy">
+        <p className="wv-now__title">{release.title}</p>
+        <p className="wv-now__meta">{groupMeta(release)}</p>
+      </div>
+      {multi ? (
+        <div className="wv-now__tracks">
+          {release.tracks.map((song) => (
+            <button
+              key={song.id}
+              type="button"
+              className={`wv-now__track${song.id === active?.id ? " is-on" : ""}`}
+              aria-pressed={song.id === active?.id}
+              onClick={() => onPick(song.id)}
+            >
+              <span>{song.title}</span>
+              <span>{song.id === active?.id ? "Playing" : "Play"}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {active ? (
+        <iframe
+          key={active.id}
+          className="wv-now__embed"
+          title={`${active.title} on Spotify`}
+          src={`https://open.spotify.com/embed/track/${active.id}?utm_source=generator&theme=0`}
+          width="100%"
+          height="152"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          loading="lazy"
+        />
+      ) : null}
+    </div>
+  );
 }
 
 function CoverCarousel({ tracks, spotifyUrl }) {
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const coarse = useMedia("(hover: none), (pointer: coarse)");
+  const canHover = useMedia("(hover: hover) and (pointer: fine)");
+  const releases = useMemo(() => groupReleases(tracks), [tracks]);
   const [playing, setPlaying] = useState(null);
+  const [activeId, setActiveId] = useState(null);
   const [listMode, setListMode] = useState(false);
   const [selected, setSelected] = useState(0);
   const autoplay = useRef(
@@ -245,7 +324,7 @@ function CoverCarousel({ tracks, spotifyUrl }) {
   useEffect(() => {
     if (!playing) return;
     const onKey = (e) => {
-      if (e.key === "Escape") setPlaying(null);
+      if (e.key === "Escape") closePlayer();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -347,17 +426,28 @@ function CoverCarousel({ tracks, spotifyUrl }) {
       go(-1);
     }
   };
-  const openTrack = (track, index) => {
+  const openRelease = (group, index) => {
     if (coarse && index !== selected) {
       stopAuto();
       emblaApi?.scrollTo(index);
       return;
     }
-    setPlaying(track);
+    setPlaying(group);
+    setActiveId(group.tracks.length === 1 ? group.tracks[0].id : null);
   };
+  const openSong = (track) => {
+    const group = releases.find((item) => item.tracks.some((song) => song.id === track.id));
+    setPlaying(group || { ...groupReleases([track])[0] });
+    setActiveId(track.id);
+  };
+  const closePlayer = () => {
+    setPlaying(null);
+    setActiveId(null);
+  };
+  const activeTrack = playing?.tracks.find((song) => song.id === activeId) || null;
 
   return (
-    <div className={`wv-covers${listMode ? " is-list" : ""}${reduced ? " is-still" : ""}`}>
+    <div className={`wv-covers${listMode ? " is-list" : ""}${reduced ? " is-still" : ""}${canHover ? " is-pointer" : ""}`}>
       {listMode ? (
         <ul className="wv-songlist">
           {tracks.map((track) => (
@@ -365,7 +455,7 @@ function CoverCarousel({ tracks, spotifyUrl }) {
               <button
                 type="button"
                 className="wv-songlist__row"
-                onClick={() => setPlaying(track)}
+                onClick={() => openSong(track)}
                 aria-label={`Play ${track.title}`}
               >
                 <img src={track.cover} alt="" width="52" height="52" />
@@ -380,21 +470,21 @@ function CoverCarousel({ tracks, spotifyUrl }) {
         <div className="wv-covers__frame" onKeyDown={onKey}>
           <div className="wv-covers__viewport" ref={emblaRef} aria-roledescription="carousel" aria-label="EMSKI releases">
             <div className="wv-covers__row">
-              {tracks.map((track, index) => (
+              {releases.map((group, index) => (
                 <div
                   className={`wv-covers__slide${index === selected ? " is-selected" : ""}`}
-                  key={track.id}
+                  key={group.key}
                 >
                   <button
                     type="button"
                     className="wv-covers__hit"
-                    aria-label={`Play ${track.title}`}
+                    aria-label={`Play ${group.title}`}
                     aria-roledescription="slide"
                     aria-current={index === selected ? "true" : undefined}
-                    onClick={() => openTrack(track, index)}
+                    onClick={() => openRelease(group, index)}
                   >
                     <img
-                      src={track.cover}
+                      src={group.cover}
                       alt=""
                       width="640"
                       height="640"
@@ -405,8 +495,8 @@ function CoverCarousel({ tracks, spotifyUrl }) {
                     <span className="wv-covers__shade">
                       <span className="wv-covers__play" aria-hidden="true" />
                       <span className="wv-covers__copy">
-                        <span className="wv-covers__name">{track.title}</span>
-                        <span className="wv-covers__meta">{releaseMeta(track)}</span>
+                        <span className="wv-covers__name">{group.title}</span>
+                        <span className="wv-covers__meta">{groupMeta(group)}</span>
                       </span>
                     </span>
                   </button>
@@ -424,53 +514,28 @@ function CoverCarousel({ tracks, spotifyUrl }) {
             <div
               className="wv-now-scrim"
               onClick={(e) => {
-                if (e.target === e.currentTarget) setPlaying(null);
+                if (e.target === e.currentTarget) closePlayer();
               }}
             >
-              <div className="wv-now" role="region" aria-label={`Now playing ${playing.title}`}>
-                <button type="button" className="wv-now__close" aria-label="Close" onClick={() => setPlaying(null)}>
-                  ×
-                </button>
-                <img className="wv-now__cover" src={playing.cover} alt="" />
-                <div className="wv-now__copy">
-                  <p className="wv-now__title">{playing.title}</p>
-                  <p className="wv-now__meta">{releaseMeta(playing)}</p>
-                </div>
-                <iframe
-                  className="wv-now__embed"
-                  title={`${playing.title} on Spotify`}
-                  src={`https://open.spotify.com/embed/track/${playing.id}?utm_source=generator&theme=0`}
-                  width="100%"
-                  height="152"
-                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                  loading="lazy"
-                />
-              </div>
+              <NowPanel
+                release={playing}
+                active={activeTrack}
+                onPick={setActiveId}
+                onClose={closePlayer}
+              />
             </div>
           ) : null}
         </div>
       )}
 
       {listMode && playing ? (
-        <div className="wv-now wv-now--inline" role="region" aria-label={`Now playing ${playing.title}`}>
-          <button type="button" className="wv-now__close" aria-label="Close" onClick={() => setPlaying(null)}>
-            ×
-          </button>
-          <img className="wv-now__cover" src={playing.cover} alt="" />
-          <div className="wv-now__copy">
-            <p className="wv-now__title">{playing.title}</p>
-            <p className="wv-now__meta">{releaseMeta(playing)}</p>
-          </div>
-          <iframe
-            className="wv-now__embed"
-            title={`${playing.title} on Spotify`}
-            src={`https://open.spotify.com/embed/track/${playing.id}?utm_source=generator&theme=0`}
-            width="100%"
-            height="152"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            loading="lazy"
-          />
-        </div>
+        <NowPanel
+          release={playing}
+          active={activeTrack}
+          onPick={setActiveId}
+          onClose={closePlayer}
+          inline
+        />
       ) : null}
 
       <div className="wv-covers__bar">

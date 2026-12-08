@@ -101,10 +101,10 @@ export const RELEASES = [
   { id: "fallback-8", title: "SWEAT",        label: "mau5trap",   releaseDate: "2025-04-25", cover: art("Music221/v4/46/4f/c6/464fc66c-247c-9682-e5e4-8abcad5adfc7/663918167199.jpg"), spotifyUrl: sp("2EzhFRr2MsmRsBPeeWR655") },
 ];
 
-/* ─── Discography — /website-draft Music swirl, newest first ─────────────
- * One entry per song. e/MOTION is expanded to its six tracks (the earlier
- * singles of those same songs are not repeated). `id` is the Spotify track
- * id. Cover art comes from Spotify oEmbed. Add a song by appending a row.
+/* ─── Discography — /website-draft Music, newest first ───────────────────
+ * One entry per song. Tracks that share a `release` name become one carousel
+ * card (e/MOTION, Duck & Cover | Get Down). `id` is the Spotify track id.
+ * Cover art comes from Spotify oEmbed. Add a song by appending a row.
  * ──────────────────────────────────────────────────────────────────────── */
 const cover640 = (url) => url.replace("ab67616d00001e02", "ab67616d0000b273");
 
