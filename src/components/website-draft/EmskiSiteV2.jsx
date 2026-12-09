@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
@@ -683,12 +683,27 @@ function Carousel({ label, children }) {
   const dragRef = useRef(null);
   const suppressClickRef = useRef(false);
   const [pos, setPos] = useState({ atStart: true, atEnd: true, progress: 0 });
+  const [caption, setCaption] = useState("");
 
   const update = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
     const max = track.scrollWidth - track.clientWidth;
     const x = track.scrollLeft;
+    const items = [...track.querySelectorAll(".wv-carousel__item")];
+    const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
+    let active = 0;
+    let best = Infinity;
+    items.forEach((item, i) => {
+      const rect = item.getBoundingClientRect();
+      const dist = Math.abs(rect.left + rect.width / 2 - mid);
+      if (dist < best) {
+        best = dist;
+        active = i;
+      }
+    });
+    const title = items[active]?.querySelector(".wv-mv__title")?.textContent ?? "";
+    setCaption((prev) => (prev === title ? prev : title));
     setPos({
       atStart: x <= 4,
       atEnd: x >= max - 4,
@@ -696,7 +711,7 @@ function Carousel({ label, children }) {
     });
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
@@ -777,7 +792,7 @@ function Carousel({ label, children }) {
           {children}
         </div>
         {/* Static wrapper so desktop arrows still anchor to the window.
-            On small screens the row drops below the player. */}
+            On small screens this row is prev, the current title, next. */}
         <div className="wv-carousel__arrows">
           <button
             type="button"
@@ -788,6 +803,7 @@ function Carousel({ label, children }) {
           >
             ←
           </button>
+          <p className="wv-carousel__caption">{caption}</p>
           <button
             type="button"
             className="wv-carousel__btn wv-carousel__btn--next"
