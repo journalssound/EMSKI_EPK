@@ -350,6 +350,9 @@
 }
 .wv-carousel__btn--prev { left: clamp(10px, 2vw, 28px); }
 .wv-carousel__btn--next { right: clamp(10px, 2vw, 28px); }
+/* In-flow box stays out of the way: the buttons are absolute, so they
+   still center on the window rather than on this wrapper. */
+.wv-carousel__arrows { position: static; }
 .wv-carousel__btn:hover {
   border-color: var(--wv-fg);
   color: var(--wv-fg);
@@ -1326,6 +1329,26 @@
   .wv-product__inner { grid-template-columns: 1fr; }
 }
 @media (max-width: 768px) {
+  /* Video prev/next leave the player and sit in a centered row under it.
+     Desktop keeps the arrows overlaid on the sides of the frame. */
+  .wv-carousel__arrows {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    margin-top: 18px;
+  }
+  .wv-root .wv-carousel__btn {
+    position: static;
+    transform: none;
+    mix-blend-mode: normal;
+    width: 64px;
+    height: 48px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .wv-carousel__nav { margin-top: 16px; }
+
   .wv-section.wv-tour {
     padding-top: 52px;
     padding-bottom: 56px;

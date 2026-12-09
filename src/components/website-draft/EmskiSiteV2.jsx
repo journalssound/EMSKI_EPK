@@ -776,24 +776,28 @@ function Carousel({ label, children }) {
         >
           {children}
         </div>
-        <button
-          type="button"
-          className="wv-carousel__btn wv-carousel__btn--prev"
-          aria-label="Previous"
-          disabled={pos.atStart}
-          onClick={() => scrollByPage(-1)}
-        >
-          ←
-        </button>
-        <button
-          type="button"
-          className="wv-carousel__btn wv-carousel__btn--next"
-          aria-label="Next"
-          disabled={pos.atEnd}
-          onClick={() => scrollByPage(1)}
-        >
-          →
-        </button>
+        {/* Static wrapper so desktop arrows still anchor to the window.
+            On small screens the row drops below the player. */}
+        <div className="wv-carousel__arrows">
+          <button
+            type="button"
+            className="wv-carousel__btn wv-carousel__btn--prev"
+            aria-label="Previous"
+            disabled={pos.atStart}
+            onClick={() => scrollByPage(-1)}
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            className="wv-carousel__btn wv-carousel__btn--next"
+            aria-label="Next"
+            disabled={pos.atEnd}
+            onClick={() => scrollByPage(1)}
+          >
+            →
+          </button>
+        </div>
       </div>
       <div className="wv-carousel__nav">
         <div className="wv-carousel__progress" aria-hidden="true">
