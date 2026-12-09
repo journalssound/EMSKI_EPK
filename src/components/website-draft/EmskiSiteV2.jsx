@@ -584,6 +584,7 @@ function MusicVideoCard({ video, index }) {
   // Permanent shield: hover never reaches the player (no YouTube chrome),
   // and tapping toggles sound via the API instead of exposing controls.
   const [muted, setMuted] = useState(true);
+  const [playing, setPlaying] = useState(false);
   const frameRef = useRef(null);
   const [near, setNear] = useState(false);
 
@@ -619,9 +620,20 @@ function MusicVideoCard({ video, index }) {
       if (cancelled || !iframeRef.current) return;
       player = new YT.Player(iframeRef.current, {
         events: {
-          onReady: (e) => kill(e.target),
+          onReady: (e) => {
+            kill(e.target);
+            try {
+              e.target.mute();
+              e.target.playVideo();
+            } catch {
+              /* autoplay can wait for a tap */
+            }
+          },
           onStateChange: (e) => {
-            if (e.data === YT.PlayerState.PLAYING) kill(e.target);
+            if (e.data === YT.PlayerState.PLAYING) {
+              kill(e.target);
+              setPlaying(true);
+            }
           },
         },
       });
@@ -653,14 +665,24 @@ function MusicVideoCard({ video, index }) {
             allowFullScreen
           />
         ) : null}
+        <img
+          className={`wv-mv__poster${playing ? " is-hidden" : ""}`}
+          src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
+          alt=""
+        />
         <button
           type="button"
           className="wv-mv__shield"
           aria-label={muted ? `Enable sound for ${video.title}` : `Mute ${video.title}`}
           onClick={() => {
             try {
-              if (muted) playerRef.current?.unMute();
-              else playerRef.current?.mute();
+              const player = playerRef.current;
+              if (muted) {
+                player?.unMute();
+                player?.playVideo();
+              } else {
+                player?.mute();
+              }
               setMuted(!muted);
             } catch {
               /* player not ready yet — tap again once it is */
@@ -835,6 +857,49 @@ function Carousel({ label, children }) {
  *   → Videos (ambient muted autoplay, clean frames)
  *   → Footer (subscribe → Vault, icons)
  */
+function HeroCue() {
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const hero = document.getElementById("top");
+      const limit = (hero ? hero.offsetHeight : window.innerHeight) * 0.72;
+      setHidden(window.scrollY > limit);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  return (
+    <button
+      type="button"
+      className={`wv-hero__cue${hidden ? " is-hidden" : ""}`}
+      aria-label="Scroll to next section"
+      aria-hidden={hidden || undefined}
+      tabIndex={hidden ? -1 : 0}
+      onClick={() => {
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        document.getElementById("tour")?.scrollIntoView({
+          behavior: reduce ? "auto" : "smooth",
+          block: "start",
+        });
+      }}
+    >
+      <svg viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+        <polyline
+          points="4.5,9 13,17.5 21.5,9"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.15"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
 function HeroFilm() {
   const mobile = useMedia("(max-width: 768px)");
   const videoRef = useRef(null);
@@ -974,6 +1039,7 @@ export default function EmskiSiteV2() {
         <div className="wv-hero__name-wrap" ref={nameWrapRef}>
           <img className="wv-hero__name" src={logo} alt="EMSKI" />
         </div>
+        <HeroCue />
       </header>
 
       {/* ── Tour ─────────────────────────────────────────── */}
