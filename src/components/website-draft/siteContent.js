@@ -165,7 +165,10 @@ export const HERO_VIDEO = HERO_VIDEO_R2;
 // Previous hero: "/ninjatune/assets/hq-production.mp4".
 export const HERO_VIDEO_V2 = "/ninjatune/assets/website-home-page.mp4";
 export const HERO_VIDEO_V2_MOBILE = "/ninjatune/assets/website-home-page-mobile.mp4";
+// Portrait first frame of the phone crop. Desktop keeps the wide poster so the
+// landscape hero doesn't flash a tall frame before the 1080p video starts.
 export const HERO_POSTER_V2 = "/ninjatune/assets/website-home-page-poster.webp";
+export const HERO_POSTER_V2_WIDE = "/ninjatune/assets/website-home-page-poster-wide.webp";
 
 // Main EP slide — "Listen now" opens the in-page platform chooser below.
 // `bg` is Emma against the blue tiled wall; `cover` kept for future EP art.

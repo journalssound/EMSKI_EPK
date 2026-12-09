@@ -9,6 +9,7 @@ import {
   HERO_VIDEO_V2,
   HERO_VIDEO_V2_MOBILE,
   HERO_POSTER_V2,
+  HERO_POSTER_V2_WIDE,
   FEATURED_EP,
   MUSIC_VIDEOS,
   TOUR_BG,
@@ -843,17 +844,19 @@ function HeroFilm() {
     };
   }, [mobile]);
 
+  const poster = mobile ? HERO_POSTER_V2 : HERO_POSTER_V2_WIDE;
+
   return (
     <>
       <img
         className={`wv-hero__poster${blocked ? " is-visible" : ""}`}
-        src={HERO_POSTER_V2}
+        src={poster}
         alt=""
       />
       <video
         ref={videoRef}
         className={`wv-hero__video${blocked ? " is-blocked" : ""}`}
-        poster={HERO_POSTER_V2}
+        poster={poster}
         preload="auto"
         autoPlay
         muted
