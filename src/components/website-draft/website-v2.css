@@ -124,15 +124,24 @@
   overflow: hidden;
   isolation: isolate; /* keep blend mode inside the hero */
 }
+.wv-hero__poster,
 .wv-hero__video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.wv-hero__poster {
+  z-index: 0;
+  opacity: 0;
+}
+.wv-hero__poster.is-visible { opacity: 1; }
+.wv-hero__video {
   z-index: 0;
   animation: wv-fade-in 1600ms var(--wv-ease) both;
 }
+.wv-hero__video.is-blocked { opacity: 0; }
 /* Melt into the EP slide instead of a hard cut */
 .wv-hero::after {
   content: "";
@@ -402,14 +411,15 @@
   height: 100%;
   object-fit: cover;
   object-position: center center;
+  filter: blur(6px) brightness(1.4);
+  transform: scale(1.06);
 }
 .wv-merch-band__veil {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Soft edge only. The file is already darkened so the figure still reads. */
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.08) 24%, rgba(0, 0, 0, 0.16) 100%);
+    linear-gradient(180deg, rgba(0, 0, 0, 0.17) 0%, rgba(0, 0, 0, 0.05) 24%, rgba(0, 0, 0, 0.1) 100%);
 }
 .wv-merch-band__inner {
   position: relative;
@@ -428,8 +438,9 @@
   align-items: center;
   gap: 10px;
   padding: 18px 16px 16px;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(0, 0, 0, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
 }
 .wv-merch__item {
   display: flex;

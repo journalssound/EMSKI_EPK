@@ -7,6 +7,8 @@ import {
   DISCOGRAPHY,
   VAULT_URL,
   HERO_VIDEO_V2,
+  HERO_VIDEO_V2_MOBILE,
+  HERO_POSTER_V2,
   FEATURED_EP,
   MUSIC_VIDEOS,
   TOUR_BG,
@@ -14,7 +16,6 @@ import {
   MERCH_BG_WEBP,
   MERCH_ITEMS,
   MERCH_STORE_URL,
-  BACKORDER_NOTE,
   SOCIAL_ICONS,
   CONTACT_EMAIL,
   BOOKING_EMAIL,
@@ -72,14 +73,9 @@ function ProductOverlay({ item, onClose }) {
     typeof s === "string" ? { size: s } : s
   );
   const [view, setView] = useState(0);
-  const [size, setSize] = useState(null);
   const soldOut = item.status === "sold-out" || sizes.every((s) => s.soldOut);
   const soon = item.status === "soon";
   const canBuy = !soldOut && !soon && Boolean(item.checkoutUrl);
-  // Square doesn't enforce stock, so require a size before we hand off.
-  const needsSize = canBuy && sizes.length > 0 && !size;
-  const picked = sizes.find((s) => s.size === size);
-  const anyBackorder = sizes.some((s) => s.backorder && !s.soldOut);
 
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -129,66 +125,20 @@ function ProductOverlay({ item, onClose }) {
           ) : null}
 
           {sizes.length ? (
-            <div className="wv-product__sizes">
-              <span className="wv-product__label">Size</span>
-              <div className="wv-product__sizerow">
-                {sizes.map((s) => (
-                  <button
-                    key={s.size}
-                    type="button"
-                    className={`wv-product__size${size === s.size ? " is-active" : ""}${
-                      s.soldOut ? " is-out" : ""
-                    }${s.backorder && !s.soldOut ? " is-backorder" : ""}`}
-                    aria-pressed={size === s.size}
-                    disabled={s.soldOut}
-                    title={
-                      s.soldOut
-                        ? "Sold out"
-                        : s.backorder
-                          ? "Made to order — ships later"
-                          : undefined
-                    }
-                    onClick={() => setSize(s.size)}
-                  >
-                    {s.size}
-                    {s.backorder && !s.soldOut ? (
-                      <span className="wv-product__dot" aria-hidden="true">
-                        *
-                      </span>
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-              {anyBackorder ? (
-                <p className="wv-product__legend">* Made to order</p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {picked?.backorder && !picked.soldOut ? (
-            <p className="wv-product__backorder">{BACKORDER_NOTE}</p>
+            <p className="wv-product__sizes">
+              {sizes.map((s) => s.size).join(" · ")}
+            </p>
           ) : null}
 
           <div className="wv-product__buy">
             <a
-              className={`wv-boxlink${soldOut || needsSize ? " is-disabled" : ""}`}
+              className={`wv-boxlink${soldOut ? " is-disabled" : ""}`}
               href={canBuy ? item.checkoutUrl : item.url}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {soldOut
-                ? "Sold out"
-                : soon
-                  ? "Get notified"
-                  : needsSize
-                    ? "Select a size"
-                    : "Buy now"}
+              {soldOut ? "Sold out" : soon ? "Get notified" : "Buy now"}
             </a>
-            {canBuy && size ? (
-              <p className="wv-product__note">
-                Checkout opens on Square — choose {size} there to match.
-              </p>
-            ) : null}
           </div>
 
           {item.details?.length ? (
@@ -633,11 +583,27 @@ function MusicVideoCard({ video, index }) {
   // Permanent shield: hover never reaches the player (no YouTube chrome),
   // and tapping toggles sound via the API instead of exposing controls.
   const [muted, setMuted] = useState(true);
+  const frameRef = useRef(null);
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setNear(true);
+      },
+      { rootMargin: "240px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
 
   // YouTube force-enables captions on muted autoplay and ignores
   // cc_load_policy for that. Attach the official IFrame API to each embed
   // and unload the caption modules on ready and whenever playback starts.
   useEffect(() => {
+    if (!near) return;
     let player = null;
     let cancelled = false;
     const kill = (p) => {
@@ -668,22 +634,24 @@ function MusicVideoCard({ video, index }) {
         /* already gone */
       }
     };
-  }, []);
+  }, [near]);
 
   return (
     <div
       className="wv-carousel__item wv-mv wv-reveal"
       style={{ "--wv-delay": `${index * 120}ms` }}
     >
-      <div className="wv-mv__frame">
-        <iframe
-          ref={iframeRef}
-          src={video.embedUrl}
-          title={`${video.title} — music video`}
-          loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        />
+      <div className="wv-mv__frame" ref={frameRef}>
+        {near ? (
+          <iframe
+            ref={iframeRef}
+            src={video.embedUrl}
+            title={`${video.title} — music video`}
+            loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        ) : null}
         <button
           type="button"
           className="wv-mv__shield"
@@ -846,6 +814,62 @@ function Carousel({ label, children }) {
  *   → Videos (ambient muted autoplay, clean frames)
  *   → Footer (subscribe → Vault, icons)
  */
+function HeroFilm() {
+  const mobile = useMedia("(max-width: 768px)");
+  const videoRef = useRef(null);
+  const [blocked, setBlocked] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let cancelled = false;
+    setBlocked(false);
+    const onPlaying = () => {
+      if (!cancelled) setBlocked(false);
+    };
+    const tryPlay = () => {
+      const pending = video.play();
+      if (pending && typeof pending.catch === "function") {
+        pending.catch(() => {
+          if (!cancelled) setBlocked(true);
+        });
+      }
+    };
+    video.addEventListener("playing", onPlaying);
+    tryPlay();
+    return () => {
+      cancelled = true;
+      video.removeEventListener("playing", onPlaying);
+    };
+  }, [mobile]);
+
+  return (
+    <>
+      <img
+        className={`wv-hero__poster${blocked ? " is-visible" : ""}`}
+        src={HERO_POSTER_V2}
+        alt=""
+      />
+      <video
+        ref={videoRef}
+        className={`wv-hero__video${blocked ? " is-blocked" : ""}`}
+        poster={HERO_POSTER_V2}
+        preload="auto"
+        autoPlay
+        muted
+        loop
+        playsInline
+        key={mobile ? "mobile" : "desktop"}
+      >
+        <source
+          src={mobile ? HERO_VIDEO_V2_MOBILE : HERO_VIDEO_V2}
+          type="video/mp4"
+        />
+      </video>
+    </>
+  );
+}
+
 export default function EmskiSiteV2() {
   const [listenOpen, setListenOpen] = useState(false);
   const [product, setProduct] = useState(null);
@@ -919,16 +943,7 @@ export default function EmskiSiteV2() {
     <div className="wv-root" ref={rootRef}>
       {/* ── Hero ─────────────────────────────────────────── */}
       <header className="wv-hero" id="top">
-        <video
-          className="wv-hero__video"
-          src={HERO_VIDEO_V2}
-          poster="/ninjatune/assets/website-home-page-poster.jpg"
-          preload="auto"
-          autoPlay
-          muted
-          loop
-          playsInline
-        />
+        <HeroFilm />
 
         <IconRow className="wv-icons--hero" />
 
@@ -1005,14 +1020,25 @@ export default function EmskiSiteV2() {
                           .join(" · ")}
                       </p>
                     ) : null}
-                    <button
-                      type="button"
-                      className={`wv-boxlink${soldOut ? " is-disabled" : ""}`}
-                      onClick={() => setProduct(m)}
-                      aria-disabled={soldOut || undefined}
-                    >
-                      {soldOut ? "Sold out" : soon ? "Get notified" : "Shop now"}
-                    </button>
+                    {soldOut || soon || !m.checkoutUrl ? (
+                      <button
+                        type="button"
+                        className={`wv-boxlink${soldOut ? " is-disabled" : ""}`}
+                        onClick={() => setProduct(m)}
+                        aria-disabled={soldOut || undefined}
+                      >
+                        {soldOut ? "Sold out" : "Get notified"}
+                      </button>
+                    ) : (
+                      <a
+                        className="wv-boxlink"
+                        href={m.checkoutUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Shop now
+                      </a>
+                    )}
                   </div>
                 </div>
               );

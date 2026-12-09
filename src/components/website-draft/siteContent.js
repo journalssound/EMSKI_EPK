@@ -164,6 +164,8 @@ export const HERO_VIDEO = HERO_VIDEO_R2;
 // Hero background video — Emma's website-home-page.mov, 1920x1080 H.264, muted loop.
 // Previous hero: "/ninjatune/assets/hq-production.mp4".
 export const HERO_VIDEO_V2 = "/ninjatune/assets/website-home-page.mp4";
+export const HERO_VIDEO_V2_MOBILE = "/ninjatune/assets/website-home-page-mobile.mp4";
+export const HERO_POSTER_V2 = "/ninjatune/assets/website-home-page-poster.webp";
 
 // Main EP slide — "Listen now" opens the in-page platform chooser below.
 // `bg` is Emma against the blue tiled wall; `cover` kept for future EP art.
