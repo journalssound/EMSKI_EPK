@@ -650,6 +650,7 @@
 }
 .wv-covers__viewport {
   grid-column: 2;
+  grid-row: 1;
   overflow: hidden;
 }
 .wv-covers__row {
@@ -755,8 +756,8 @@
   background: rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(10px);
 }
-.wv-covers__arrow--prev { grid-column: 1; }
-.wv-covers__arrow--next { grid-column: 3; }
+.wv-covers__arrow--prev { grid-column: 1; grid-row: 1; }
+.wv-covers__arrow--next { grid-column: 3; grid-row: 1; }
 .wv-root .wv-covers__arrow:hover { background: #fff; color: #000; }
 
 .wv-songlist {
@@ -897,9 +898,11 @@
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px 28px;
+  gap: 12px 16px;
   margin-top: 0;
 }
+.wv-root .wv-covers__listen { gap: 8px; }
+.wv-covers__listen svg { width: 14px; height: 14px; flex: none; }
 @media (max-width: 768px) {
   .wv-covers__frame {
     display: block;

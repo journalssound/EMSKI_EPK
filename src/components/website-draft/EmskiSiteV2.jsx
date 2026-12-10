@@ -258,14 +258,14 @@ function NowPanel({ release, active, onPick, onClose, inline = false, dialogRef 
   );
 }
 
-function CoverCarousel({ tracks, spotifyUrl }) {
+function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const coarse = useMedia("(hover: none), (pointer: coarse)");
   const canHover = useMedia("(hover: hover) and (pointer: fine)");
   const releases = useMemo(() => groupReleases(tracks), [tracks]);
   const [playing, setPlaying] = useState(null);
   const [activeId, setActiveId] = useState(null);
-  const [listMode, setListMode] = useState(false);
+  const [listMode] = useState(false);
   const [selected, setSelected] = useState(0);
   const dialogRef = useRef(null);
   const openerRef = useRef(null);
@@ -543,16 +543,13 @@ function CoverCarousel({ tracks, spotifyUrl }) {
       ) : null}
 
       <div className="wv-covers__bar">
-        <button
-          type="button"
-          className="wv-boxlink wv-boxlink--sm"
-          aria-pressed={listMode}
-          onClick={() => setListMode((v) => !v)}
-        >
-          {listMode ? "Show the covers" : "View all songs"}
-        </button>
-        <a href={spotifyUrl} target="_blank" rel="noopener noreferrer" className="wv-underline-link">
+        <a href={spotifyUrl} target="_blank" rel="noopener noreferrer" className="wv-boxlink wv-boxlink--sm wv-covers__listen">
+          <SocialIcon icon="spotify" />
           Listen on Spotify
+        </a>
+        <a href={appleUrl} target="_blank" rel="noopener noreferrer" className="wv-boxlink wv-boxlink--sm wv-covers__listen">
+          <SocialIcon icon="apple" />
+          Listen on Apple Music
         </a>
       </div>
     </div>
@@ -1026,6 +1023,7 @@ export default function EmskiSiteV2() {
   }, []);
 
   const spotifyUrl = SOCIAL_ICONS.find((s) => s.icon === "spotify")?.url;
+  const appleUrl = SOCIAL_ICONS.find((s) => s.icon === "apple")?.url;
 
   return (
     <div className="wv-root" ref={rootRef}>
@@ -1170,7 +1168,7 @@ export default function EmskiSiteV2() {
         <div className="wv-music-band__veil" aria-hidden="true" />
         <div className="wv-music-band__inner">
           <h2 className="wv-section__title wv-reveal">Music</h2>
-          <CoverCarousel tracks={DISCOGRAPHY} spotifyUrl={spotifyUrl} />
+          <CoverCarousel tracks={DISCOGRAPHY} spotifyUrl={spotifyUrl} appleUrl={appleUrl} />
         </div>
       </section>
 
