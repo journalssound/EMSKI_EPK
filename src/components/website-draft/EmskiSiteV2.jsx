@@ -543,13 +543,13 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
       ) : null}
 
       <div className="wv-covers__bar">
-        <a href={spotifyUrl} target="_blank" rel="noopener noreferrer" className="wv-boxlink wv-boxlink--sm wv-covers__listen">
+        <a href={spotifyUrl} target="_blank" rel="noopener noreferrer" className="wv-boxlink wv-boxlink--sm wv-covers__listen" aria-label="EMSKI on Spotify">
           <SocialIcon icon="spotify" />
-          Listen on Spotify
+          Spotify
         </a>
-        <a href={appleUrl} target="_blank" rel="noopener noreferrer" className="wv-boxlink wv-boxlink--sm wv-covers__listen">
+        <a href={appleUrl} target="_blank" rel="noopener noreferrer" className="wv-boxlink wv-boxlink--sm wv-covers__listen" aria-label="EMSKI on Apple Music">
           <SocialIcon icon="apple" />
-          Listen on Apple Music
+          Apple Music
         </a>
       </div>
     </div>
