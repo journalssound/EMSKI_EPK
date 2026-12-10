@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import useEmblaCarousel from "embla-carousel-react";
-import Autoplay from "embla-carousel-autoplay";
+import AutoScroll from "embla-carousel-auto-scroll";
 import logo from "../../assets/EMSKI-logo-white-rgb.png";
 import {
   DISCOGRAPHY,
@@ -269,12 +269,23 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
   const [selected, setSelected] = useState(0);
   const dialogRef = useRef(null);
   const openerRef = useRef(null);
-  const autoplay = useRef(
-    Autoplay({ delay: 4200, stopOnInteraction: true, stopOnMouseEnter: true })
+  const playingRef = useRef(false);
+  const syncScrollRef = useRef(() => {});
+  // Continuous drift. speed is pixels per animation frame (about 0.75).
+  const autoScroll = useRef(
+    AutoScroll({
+      speed: 0.75,
+      startDelay: 0,
+      direction: "forward",
+      playOnInit: false,
+      stopOnInteraction: true,
+      stopOnMouseEnter: false,
+      stopOnFocusIn: false,
+    })
   );
   const [emblaRef, emblaApi] = useEmblaCarousel(
     { loop: true, align: "center", skipSnaps: false, dragFree: false },
-    reduced ? [] : [autoplay.current]
+    reduced ? [] : [autoScroll.current]
   );
 
   useEffect(() => {
@@ -346,6 +357,7 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
       e.preventDefault();
       acc += e.deltaX;
       if (Math.abs(acc) < 50) return;
+      emblaApi.plugins()?.autoScroll?.stop();
       if (acc > 0) emblaApi.scrollNext();
       else emblaApi.scrollPrev();
       acc = 0;
@@ -355,25 +367,68 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
   }, [emblaApi]);
 
   useEffect(() => {
-    if (!emblaApi || reduced) return;
-    const node = emblaApi.rootNode();
-    const plugin = emblaApi.plugins()?.autoplay;
-    if (!plugin) return;
+    if (!emblaApi || reduced) {
+      syncScrollRef.current = () => {};
+      return;
+    }
+    const plugin = () => emblaApi.plugins()?.autoScroll;
+    const frame = emblaApi.rootNode().closest(".wv-covers__frame") || emblaApi.rootNode();
+    const state = { hover: false, view: false };
+    const sync = () => {
+      const scroll = plugin();
+      if (!scroll) return;
+      const allow = state.view && !state.hover && !playingRef.current;
+      if (allow) {
+        if (!scroll.isPlaying()) scroll.play(0);
+      } else if (scroll.isPlaying()) {
+        scroll.stop();
+      }
+    };
+    syncScrollRef.current = sync;
+    const hoverOk = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const onEnter = () => {
+      state.hover = true;
+      plugin()?.stop();
+    };
+    const onLeave = () => {
+      state.hover = false;
+      sync();
+    };
+    if (hoverOk) {
+      frame.addEventListener("mouseenter", onEnter);
+      frame.addEventListener("mouseleave", onLeave);
+    }
+    const onSettle = () => sync();
+    emblaApi.on("settle", onSettle);
+    // reInit rebuilds the plugin with playOnInit off, so start the drift again.
+    emblaApi.on("reInit", sync);
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) plugin.play();
-        else plugin.stop();
+        state.view = entry.isIntersecting;
+        sync();
       },
       { threshold: 0.25 }
     );
-    io.observe(node);
-    return () => io.disconnect();
+    io.observe(frame);
+    return () => {
+      frame.removeEventListener("mouseenter", onEnter);
+      frame.removeEventListener("mouseleave", onLeave);
+      emblaApi.off("settle", onSettle);
+      emblaApi.off("reInit", sync);
+      io.disconnect();
+      plugin()?.stop();
+      syncScrollRef.current = () => {};
+    };
   }, [emblaApi, reduced]);
 
-  const stopAuto = () => emblaApi?.plugins()?.autoplay?.stop();
+  useEffect(() => {
+    playingRef.current = !!playing;
+    syncScrollRef.current();
+  }, [playing]);
+
   const go = (dir) => {
     if (!emblaApi) return;
-    stopAuto();
+    emblaApi.plugins()?.autoScroll?.stop();
     if (dir > 0) emblaApi.scrollNext();
     else emblaApi.scrollPrev();
   };
@@ -388,10 +443,12 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
   };
   const openRelease = (group, index) => {
     if (coarse && index !== selected) {
-      stopAuto();
+      emblaApi?.plugins()?.autoScroll?.stop();
       emblaApi?.scrollTo(index);
       return;
     }
+    playingRef.current = true;
+    emblaApi?.plugins()?.autoScroll?.stop();
     openerRef.current = document.activeElement;
     setPlaying(group);
     setActiveId(group.tracks.length === 1 ? group.tracks[0].id : null);
@@ -402,6 +459,7 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
     setActiveId(track.id);
   };
   const closePlayer = () => {
+    playingRef.current = false;
     setPlaying(null);
     setActiveId(null);
   };
