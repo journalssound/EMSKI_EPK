@@ -656,6 +656,7 @@
 .wv-covers__row {
   display: flex;
   touch-action: pan-y pinch-zoom;
+  will-change: transform;
 }
 .wv-covers__slide {
   flex: 0 0 336px;
@@ -663,6 +664,7 @@
   min-width: 336px;
   padding: 0 8px;
   box-sizing: border-box;
+  will-change: transform;
 }
 .wv-covers__fit {
   width: 320px;

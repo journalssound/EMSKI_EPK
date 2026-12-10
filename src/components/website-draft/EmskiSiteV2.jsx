@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import useEmblaCarousel from "embla-carousel-react";
-import AutoScroll from "embla-carousel-auto-scroll";
+import AutoScroll from "./coverAutoScroll.js";
 import logo from "../../assets/EMSKI-logo-white-rgb.png";
 import {
   DISCOGRAPHY,
@@ -170,10 +170,6 @@ function useMedia(query) {
   return matches;
 }
 
-function clampNum(n, min, max) {
-  return Math.min(Math.max(n, min), max);
-}
-
 const RELEASE_KIND = {
   "e/MOTION": "EP",
   "Duck & Cover | Get Down": "EP",
@@ -266,15 +262,16 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
   const [playing, setPlaying] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const [listMode] = useState(false);
-  const [selected, setSelected] = useState(0);
+  const selectedRef = useRef(0);
   const dialogRef = useRef(null);
   const openerRef = useRef(null);
   const playingRef = useRef(false);
   const syncScrollRef = useRef(() => {});
-  // Continuous drift. speed is pixels per animation frame (about 0.75).
+  // Pixels per second. 45px/s is 0.75px per frame at 60Hz, and the same
+  // distance per second at 120Hz.
   const autoScroll = useRef(
     AutoScroll({
-      speed: 0.75,
+      speed: 45,
       startDelay: 0,
       direction: "forward",
       playOnInit: false,
@@ -289,63 +286,57 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
   );
 
   useEffect(() => {
+    let cancel = false;
+    releases.forEach((group) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = group.cover;
+      img.decode?.().then(() => {
+        if (cancel) return;
+      }).catch(() => {});
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [releases]);
+
+  useEffect(() => {
     if (!emblaApi) return;
-    const tween = () => {
-      const engine = emblaApi.internalEngine();
-      const progress = emblaApi.scrollProgress();
-      const count = emblaApi.scrollSnapList().length;
-      emblaApi.scrollSnapList().forEach((snap, snapIndex) => {
-        let diff = snap - progress;
-        engine.slideRegistry[snapIndex].forEach((slideIndex) => {
-          if (engine.options.loop) {
-            engine.slideLooper.loopPoints.forEach((loopItem) => {
-              const target = loopItem.target();
-              if (slideIndex === loopItem.index && target !== 0) {
-                const sign = Math.sign(target);
-                if (sign === -1) diff = snap - (1 + progress);
-                if (sign === 1) diff = snap + (1 - progress);
-              }
-            });
-          }
-          const distance = Math.abs(diff) * count;
-          const node = emblaApi.slideNodes()[slideIndex]?.querySelector(".wv-covers__fit");
-          if (!node) return;
-          if (reduced) {
-            node.style.transform = "none";
-            node.style.opacity = "1";
-            return;
-          }
-          const scale = clampNum(1 - distance * 0.1, 0.88, 1);
-          const opacity = clampNum(1 - distance * 0.28, 0.55, 1);
-          node.style.transform = `scale(${scale})`;
-          node.style.opacity = String(opacity);
-        });
+    const mark = () => {
+      const index = emblaApi.selectedScrollSnap();
+      selectedRef.current = index;
+      emblaApi.slideNodes().forEach((node, i) => {
+        const on = i === index;
+        node.classList.toggle("is-selected", on);
+        const hit = node.querySelector(".wv-covers__hit");
+        if (!hit) return;
+        if (on) hit.setAttribute("aria-current", "true");
+        else hit.removeAttribute("aria-current");
       });
     };
-    const onSelect = () => setSelected(emblaApi.selectedScrollSnap());
-    emblaApi.on("scroll", tween);
-    emblaApi.on("reInit", tween);
-    emblaApi.on("select", onSelect);
-    tween();
-    onSelect();
+    emblaApi.on("select", mark);
+    emblaApi.on("reInit", mark);
+    mark();
     return () => {
-      emblaApi.off("scroll", tween);
-      emblaApi.off("reInit", tween);
-      emblaApi.off("select", onSelect);
+      emblaApi.off("select", mark);
+      emblaApi.off("reInit", mark);
     };
-  }, [emblaApi, reduced]);
+  }, [emblaApi]);
+
+  useLayoutEffect(() => {
+    if (!emblaApi) return;
+    const index = selectedRef.current;
+    emblaApi.slideNodes().forEach((node, i) => {
+      node.classList.toggle("is-selected", i === index);
+    });
+  }, [emblaApi, playing, releases]);
 
   useEffect(() => {
     if (!emblaApi) return;
     const reinit = () => emblaApi.reInit();
     window.addEventListener("resize", reinit);
-    const images = [...emblaApi.rootNode().querySelectorAll("img")];
-    images.forEach((img) => {
-      if (!img.complete) img.addEventListener("load", reinit, { once: true });
-    });
-    reinit();
     return () => window.removeEventListener("resize", reinit);
-  }, [emblaApi, releases]);
+  }, [emblaApi]);
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -398,6 +389,11 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
       frame.addEventListener("mouseenter", onEnter);
       frame.addEventListener("mouseleave", onLeave);
     }
+    const onVisibility = () => {
+      if (document.hidden) plugin()?.stop();
+      else sync();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     const onSettle = () => sync();
     emblaApi.on("settle", onSettle);
     // reInit rebuilds the plugin with playOnInit off, so start the drift again.
@@ -413,6 +409,7 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
     return () => {
       frame.removeEventListener("mouseenter", onEnter);
       frame.removeEventListener("mouseleave", onLeave);
+      document.removeEventListener("visibilitychange", onVisibility);
       emblaApi.off("settle", onSettle);
       emblaApi.off("reInit", sync);
       io.disconnect();
@@ -442,7 +439,7 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
     }
   };
   const openRelease = (group, index) => {
-    if (coarse && index !== selected) {
+    if (coarse && index !== selectedRef.current) {
       emblaApi?.plugins()?.autoScroll?.stop();
       emblaApi?.scrollTo(index);
       return;
@@ -527,17 +524,13 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
           <div className="wv-covers__viewport" ref={emblaRef} aria-roledescription="carousel" aria-label="EMSKI releases">
             <div className="wv-covers__row">
               {releases.map((group, index) => (
-                <div
-                  className={`wv-covers__slide${index === selected ? " is-selected" : ""}`}
-                  key={group.key}
-                >
+                <div className="wv-covers__slide" key={group.key}>
                   <div className="wv-covers__fit">
                   <button
                     type="button"
                     className="wv-covers__hit"
                     aria-label={`Play ${group.title}`}
                     aria-roledescription="slide"
-                    aria-current={index === selected ? "true" : undefined}
                     onClick={() => openRelease(group, index)}
                   >
                     <img
@@ -546,8 +539,8 @@ function CoverCarousel({ tracks, spotifyUrl, appleUrl }) {
                       width="640"
                       height="640"
                       decoding="async"
-                      loading={index < 5 ? "eager" : "lazy"}
-                      fetchPriority={index < 3 ? "high" : "low"}
+                      loading="eager"
+                      fetchPriority={index < 4 ? "high" : "low"}
                     />
                     <span className="wv-covers__shade">
                       <span className="wv-covers__play" aria-hidden="true" />
