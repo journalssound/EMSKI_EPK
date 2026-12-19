@@ -12,6 +12,7 @@ import {
   HERO_POSTER_V2_WIDE,
   FEATURED_EP,
   MUSIC_VIDEOS,
+  ytEmbed,
   TOUR_BG,
   MERCH_BG,
   MERCH_BG_WEBP,
@@ -635,6 +636,44 @@ function MusicVideoCard({ video, index }) {
   const [playing, setPlaying] = useState(false);
   const frameRef = useRef(null);
   const [near, setNear] = useState(false);
+  // The tap can land before the player is ready. Remember the choice so
+  // onReady does not mute the video again after the visitor asked for sound.
+  const wantSoundRef = useRef(false);
+
+  const liveIframe = () => frameRef.current?.querySelector("iframe") || iframeRef.current;
+
+  const postPlayer = (func, args = []) => {
+    const frame = liveIframe();
+    try {
+      frame?.contentWindow?.postMessage(
+        JSON.stringify({ event: "command", func, args }),
+        "https://www.youtube-nocookie.com"
+      );
+    } catch {
+      /* iframe not ready */
+    }
+  };
+
+  const applySound = (player, soundOn) => {
+    try {
+      if (soundOn) {
+        player?.unMute?.();
+        player?.setVolume?.(100);
+        player?.playVideo?.();
+      } else {
+        player?.mute?.();
+      }
+    } catch {
+      /* player not ready — postMessage below still reaches the iframe */
+    }
+    if (soundOn) {
+      postPlayer("unMute");
+      postPlayer("setVolume", [100]);
+      postPlayer("playVideo");
+    } else {
+      postPlayer("mute");
+    }
+  };
 
   useEffect(() => {
     const el = frameRef.current;
@@ -670,8 +709,14 @@ function MusicVideoCard({ video, index }) {
         events: {
           onReady: (e) => {
             kill(e.target);
+            playerRef.current = e.target;
             try {
-              e.target.mute();
+              if (wantSoundRef.current) {
+                e.target.unMute();
+                e.target.setVolume(100);
+              } else {
+                e.target.mute();
+              }
               e.target.playVideo();
             } catch {
               /* autoplay can wait for a tap */
@@ -689,6 +734,7 @@ function MusicVideoCard({ video, index }) {
     });
     return () => {
       cancelled = true;
+      if (playerRef.current === player) playerRef.current = null;
       try {
         player?.destroy();
       } catch {
@@ -706,7 +752,7 @@ function MusicVideoCard({ video, index }) {
         {near ? (
           <iframe
             ref={iframeRef}
-            src={video.embedUrl}
+            src={ytEmbed(video.id)}
             title={`${video.title} — music video`}
             loading="lazy"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -723,18 +769,10 @@ function MusicVideoCard({ video, index }) {
           className="wv-mv__shield"
           aria-label={muted ? `Enable sound for ${video.title}` : `Mute ${video.title}`}
           onClick={() => {
-            try {
-              const player = playerRef.current;
-              if (muted) {
-                player?.unMute();
-                player?.playVideo();
-              } else {
-                player?.mute();
-              }
-              setMuted(!muted);
-            } catch {
-              /* player not ready yet — tap again once it is */
-            }
+            const soundOn = muted;
+            wantSoundRef.current = soundOn;
+            applySound(playerRef.current, soundOn);
+            setMuted(!soundOn);
           }}
         >
           <span>{muted ? "Tap for sound" : "Mute"}</span>
@@ -816,23 +854,46 @@ function Carousel({ label, children }) {
   const onPointerDown = (e) => {
     const track = trackRef.current;
     if (!track || e.pointerType !== "mouse") return;
-    dragRef.current = { startX: e.clientX, startLeft: track.scrollLeft, moved: false };
-    track.classList.add("is-dragging");
-    track.setPointerCapture(e.pointerId);
+    // Do not capture the pointer or mark the track as dragging yet.
+    // Capture retargets pointerup to the track, and .is-dragging sets
+    // pointer-events: none on the sound button, so a still click never
+    // reaches "Tap for sound".
+    dragRef.current = {
+      startX: e.clientX,
+      startLeft: track.scrollLeft,
+      moved: false,
+      pointerId: e.pointerId,
+    };
   };
   const onPointerMove = (e) => {
     const d = dragRef.current;
     const track = trackRef.current;
     if (!d || !track) return;
     const dx = e.clientX - d.startX;
-    if (Math.abs(dx) > 5) d.moved = true;
-    track.scrollLeft = d.startLeft - dx;
+    if (!d.moved && Math.abs(dx) > 5) {
+      d.moved = true;
+      track.classList.add("is-dragging");
+      try {
+        track.setPointerCapture(d.pointerId);
+      } catch {
+        /* pointer already released */
+      }
+    }
+    if (d.moved) track.scrollLeft = d.startLeft - dx;
   };
   const endDrag = () => {
     const track = trackRef.current;
-    if (!dragRef.current || !track) return;
+    const d = dragRef.current;
+    if (!d || !track) return;
     track.classList.remove("is-dragging");
-    if (dragRef.current.moved) suppressClickRef.current = true;
+    if (d.moved) {
+      suppressClickRef.current = true;
+      try {
+        if (track.hasPointerCapture?.(d.pointerId)) track.releasePointerCapture(d.pointerId);
+      } catch {
+        /* already released */
+      }
+    }
     dragRef.current = null;
   };
   const onClickCapture = (e) => {
