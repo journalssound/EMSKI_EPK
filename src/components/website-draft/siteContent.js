@@ -165,6 +165,10 @@ export const HERO_VIDEO = HERO_VIDEO_R2;
 // Previous hero: "/ninjatune/assets/hq-production.mp4".
 export const HERO_VIDEO_V2 = "/ninjatune/assets/website-home-page.mp4";
 export const HERO_VIDEO_V2_MOBILE = "/ninjatune/assets/website-home-page-mobile.mp4";
+// 720p landscape encode for phones held sideways. The 24 MiB 1080p master
+// stalls on cellular, and a phone in landscape is often wider than 768px.
+export const HERO_VIDEO_V2_MOBILE_LANDSCAPE =
+  "/ninjatune/assets/website-home-page-mobile-landscape.mp4";
 // Portrait first frame of the phone crop. Desktop keeps the wide poster so the
 // landscape hero doesn't flash a tall frame before the 1080p video starts.
 export const HERO_POSTER_V2 = "/ninjatune/assets/website-home-page-poster.webp";

@@ -8,6 +8,7 @@ import {
   VAULT_URL,
   HERO_VIDEO_V2,
   HERO_VIDEO_V2_MOBILE,
+  HERO_VIDEO_V2_MOBILE_LANDSCAPE,
   HERO_POSTER_V2,
   HERO_POSTER_V2_WIDE,
   FEATURED_EP,
@@ -1009,36 +1010,156 @@ function HeroCue() {
   );
 }
 
+function readHeroAssets() {
+  if (typeof window === "undefined") {
+    return { src: HERO_VIDEO_V2, poster: HERO_POSTER_V2_WIDE, key: "desktop" };
+  }
+  // Portrait phones keep the tall crop. A phone in landscape is often wider
+  // than 768px, so the old breakpoint handed it the 24 MiB 1080p master.
+  if (window.matchMedia("(max-width: 768px)").matches) {
+    return { src: HERO_VIDEO_V2_MOBILE, poster: HERO_POSTER_V2, key: "mobile" };
+  }
+  if (
+    window.matchMedia(
+      "(pointer: coarse) and (orientation: landscape) and (max-height: 500px)"
+    ).matches
+  ) {
+    return {
+      src: HERO_VIDEO_V2_MOBILE_LANDSCAPE,
+      poster: HERO_POSTER_V2_WIDE,
+      key: "mobile-landscape",
+    };
+  }
+  return { src: HERO_VIDEO_V2, poster: HERO_POSTER_V2_WIDE, key: "desktop" };
+}
+
+function useHeroAssets() {
+  const [assets, setAssets] = useState(readHeroAssets);
+  useEffect(() => {
+    const update = () => setAssets(readHeroAssets());
+    update();
+    const queries = [
+      "(max-width: 768px)",
+      "(pointer: coarse)",
+      "(orientation: landscape)",
+      "(max-height: 500px)",
+    ].map((query) => window.matchMedia(query));
+    queries.forEach((mq) => mq.addEventListener("change", update));
+    window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
+    return () => {
+      queries.forEach((mq) => mq.removeEventListener("change", update));
+      window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
+    };
+  }, []);
+  return assets;
+}
+
+// React sets the muted property but not the muted content attribute.
+// iOS Safari's autoplay check looks at the attribute, and Low Power Mode
+// still blocks playback until a tap — both need an imperative kick.
+function armHeroVideo(video) {
+  video.defaultMuted = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.loop = true;
+  video.setAttribute("muted", "");
+  video.setAttribute("playsinline", "");
+  video.setAttribute("webkit-playsinline", "");
+  video.setAttribute("autoplay", "");
+}
+
 function HeroFilm() {
-  const mobile = useMedia("(max-width: 768px)");
+  const { src, poster, key } = useHeroAssets();
   const videoRef = useRef(null);
   const [blocked, setBlocked] = useState(false);
+  const [activeSrc, setActiveSrc] = useState(src);
+  if (src !== activeSrc) {
+    setActiveSrc(src);
+    setBlocked(false);
+  }
+
+  useLayoutEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    armHeroVideo(video);
+    if (video.getAttribute("src") !== src) {
+      video.setAttribute("src", src);
+      video.load();
+    }
+  }, [src]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     let cancelled = false;
-    setBlocked(false);
-    const onPlaying = () => {
-      if (!cancelled) setBlocked(false);
-    };
+    let hasPlayed = false;
+
     const tryPlay = () => {
+      if (cancelled || document.hidden) return;
+      armHeroVideo(video);
+      if (!video.paused && !video.ended) return;
       const pending = video.play();
       if (pending && typeof pending.catch === "function") {
-        pending.catch(() => {
-          if (!cancelled) setBlocked(true);
+        pending.catch((err) => {
+          // StrictMode remounts abort the first play(); that is not a block.
+          if (cancelled || err?.name === "AbortError") return;
+          setBlocked(true);
         });
       }
     };
+
+    const onPlaying = () => {
+      hasPlayed = true;
+      if (!cancelled) setBlocked(false);
+    };
+    const onEnded = () => {
+      try {
+        video.currentTime = 0;
+      } catch {
+        /* seek can fail before metadata */
+      }
+      tryPlay();
+    };
+    const onPause = () => {
+      // Safari can pause a hero that already started. Don't loop play()
+      // attempts when autoplay was blocked from the first frame.
+      // Resume on the next turn: some browsers ignore play() inside pause.
+      if (hasPlayed && !document.hidden) {
+        window.setTimeout(tryPlay, 0);
+      }
+    };
+    const onVisible = () => {
+      if (!document.hidden) tryPlay();
+    };
+
     video.addEventListener("playing", onPlaying);
+    video.addEventListener("loadeddata", tryPlay);
+    video.addEventListener("canplay", tryPlay);
+    video.addEventListener("ended", onEnded);
+    video.addEventListener("pause", onPause);
+    video.addEventListener("stalled", tryPlay);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", tryPlay);
+    window.addEventListener("touchstart", tryPlay, { passive: true });
+    window.addEventListener("click", tryPlay);
+
     tryPlay();
     return () => {
       cancelled = true;
       video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("loadeddata", tryPlay);
+      video.removeEventListener("canplay", tryPlay);
+      video.removeEventListener("ended", onEnded);
+      video.removeEventListener("pause", onPause);
+      video.removeEventListener("stalled", tryPlay);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", tryPlay);
+      window.removeEventListener("touchstart", tryPlay);
+      window.removeEventListener("click", tryPlay);
     };
-  }, [mobile]);
-
-  const poster = mobile ? HERO_POSTER_V2 : HERO_POSTER_V2_WIDE;
+  }, [src]);
 
   return (
     <>
@@ -1051,18 +1172,14 @@ function HeroFilm() {
         ref={videoRef}
         className={`wv-hero__video${blocked ? " is-blocked" : ""}`}
         poster={poster}
+        src={src}
         preload="auto"
         autoPlay
         muted
         loop
         playsInline
-        key={mobile ? "mobile" : "desktop"}
-      >
-        <source
-          src={mobile ? HERO_VIDEO_V2_MOBILE : HERO_VIDEO_V2}
-          type="video/mp4"
-        />
-      </video>
+        key={key}
+      />
     </>
   );
 }
